@@ -1,0 +1,57 @@
+# Release notes
+
+## 0.1.0 (2026-12-09)
+
+First public release.
+
+- CLI: `snapshot`, `compare` and `report` for A, AAAA and CNAME, with per-record verdicts, TTLs and readiness (ready, waiting, blocked).
+- CLI: read-only `https` destination check for hosts listed in the plan.
+- Markdown and JSON report export, from the CLI and from the browser.
+- Static demo on GitHub Pages with a labeled synthetic sample cutover, a side-by-side comparison, and report download.
+
+### Tested commit
+
+`b7dac84efed82f447e403072a3872b7d12f77fcd`. The commit that adds this file changes docs only. CI also runs on it.
+
+### Checks run locally (macOS, Node 23.11)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Typecheck + 11 unit tests (agreement, stale, NXDOMAIN, timeout, sample verdicts, value normalization, input validation, `node:dns` error mapping, HTTPS judgement, 2 report snapshots) | `npm test` | 11 pass, 0 fail |
+| Site build | `npm run build` | ok |
+| Browser flow under `/dns-cutover-workbench/` on 127.0.0.1:10200 (desktop 1440x900, mobile 390x844, keyboard on desktop) | `npm run test:e2e` | 5 pass, 1 skipped (keyboard test runs on desktop only) |
+| CLI offline: sample report, missing `--live`, unknown flag, hostname instead of IP | `node dist/src/cli.js report --run fixtures/sample-cutover.json` and similar | expected output and exit codes |
+| CLI live DNS (opt-in, real queries) | `snapshot --live` and `compare --live` against the reserved `example.com` | ran, but see note below |
+| CLI live HTTPS (opt-in) | `https --live --host example.com --connect <its A record>`; then `--connect 192.0.2.1` | PASS with cert details; FAIL with "No response within 1500 ms", exit 3 |
+
+Note on the live DNS run: the build machine's network intercepts port 53. `dig @192.0.2.1 example.com` got an answer from an address that should not reply. So the live run proved the code path (Resolver, `setServers`, TTLs, report), but not per-server answers. This is listed under known limits in the README.
+
+### Checks run in CI (GitHub Actions, ubuntu-latest, Node 22)
+
+- CI run for the tested commit: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48335042914 (success)
+- Steps: `npm ci`, `npm test` (11 pass), `npm run build`, offline CLI smoke test (exit code 3 and output equal to `test/snapshots/sample-report.md`), `npx playwright install --with-deps chromium`, `npm run test:e2e` (5 pass, 1 skipped).
+- Pages deploy run: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48335042906 (success)
+
+No live DNS or HTTPS lookups run in CI, by design.
+
+### Publication result
+
+- Repo: https://github.com/iammehedi1/dns-cutover-workbench (public, created from `iammehedi1` after `gh api user -q .login` check)
+- Pages: https://iammehedi1.github.io/dns-cutover-workbench/ (build type: workflow)
+- Pre-push scrub: the shared-brief `git grep` found only RFC 5737 addresses, `2001:db8::/32`, loopback `127.0.0.1`, and the `id-token: write` Pages permission.
+
+### Verification result (published URL)
+
+- `curl -sSfI` returned 200 for the page, `app.js`, `styles.css`, all four fonts, `sample-report.md` and `sample-report.json`.
+- `BASE_URL=https://iammehedi1.github.io/dns-cutover-workbench/ npm run test:e2e` gave 5 pass, 1 skipped. Desktop and mobile: load sample, 9 rows, verdicts, filter, Markdown and JSON download with checked contents, published `sample-report.md` equal to the downloaded report, no horizontal scroll, no failed requests. Desktop keyboard: skip link, load sample with a visible focus ring, download by Enter.
+- Screenshots at 1440x900 and 390x844 were reviewed by eye. They are not committed.
+
+### Blockers
+
+None.
+
+### Not verified
+
+- Per-server live DNS answers. The local network intercepts port 53; see the note above.
+- Keyboard flow at the mobile size. Touch layout is checked; keyboard runs at desktop size.
+- Screen reader output. Semantics were checked in code (table headers, live status region, alert, labels), not with a screen reader.
