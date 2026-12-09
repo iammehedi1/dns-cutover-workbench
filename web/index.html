@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DNS Cutover Workbench</title>
+  <meta name="description" content="Compare a pre-cutover DNS snapshot with authoritative and recursive answers, then export a Markdown or JSON cutover report. Demo uses synthetic sample data.">
+  <link rel="preload" href="fonts/fira-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231e3a5f'/%3E%3Cpath d='M4 8h8M8 4v8' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <p class="brand">DNS Cutover Workbench</p>
+      <a class="bar-link" href="https://github.com/iammehedi1/dns-cutover-workbench">Source on GitHub</a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <h1>Is the DNS cutover done?</h1>
+    <p class="lede">Compare the pre-cutover snapshot with what the new authoritative servers and recursive resolvers answer now. Each record gets a verdict, and the whole run exports as a Markdown or JSON report.</p>
+
+    <p class="notice" id="sample-notice">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+      <span><strong>Demo with synthetic data.</strong> The sample uses reserved names (example.com, *.example) and documentation addresses. This page sends no DNS queries; real lookups run only from the local CLI.</span>
+    </p>
+
+    <section class="panel controls" aria-labelledby="run-h">
+      <h2 id="run-h">Cutover run</h2>
+      <div class="actions">
+        <button type="button" class="btn primary" id="load-sample">Load sample cutover</button>
+        <label class="btn" for="run-file">Open run file</label>
+        <input type="file" id="run-file" accept="application/json,.json" class="visually-hidden">
+        <button type="button" class="btn quiet" id="clear" disabled>Clear</button>
+      </div>
+      <p class="hint">A run file is the JSON the CLI writes with <code>--save-run</code>. It stays in your browser.</p>
+      <p class="error" id="load-error" role="alert" hidden></p>
+    </section>
+
+    <p class="visually-hidden" id="status" role="status" aria-live="polite"></p>
+
+    <section id="empty" class="panel empty" aria-labelledby="empty-h">
+      <h2 id="empty-h">No run loaded</h2>
+      <p>Load the sample cutover to see a side-by-side comparison of nine records across one authoritative server and two recursive resolvers. It includes an agreement, a stale cache, a timeout, cached NXDOMAIN, a disagreement, a record missing at the source and a SERVFAIL.</p>
+    </section>
+
+    <div id="result" hidden>
+      <section class="panel summary" aria-labelledby="summary-h">
+        <div class="summary-head">
+          <h2 id="summary-h">Summary</h2>
+          <span class="sample-tag" id="sample-tag">Sample data</span>
+        </div>
+        <p class="readiness" id="readiness"></p>
+        <dl class="facts">
+          <div><dt>Run</dt><dd id="run-title"></dd></div>
+          <div><dt>Captured</dt><dd id="run-time" class="num"></dd></div>
+          <div><dt>Agrees</dt><dd id="count-ok" class="num"></dd></div>
+          <div><dt>Waiting</dt><dd id="count-wait" class="num"></dd></div>
+          <div><dt>Failing</dt><dd id="count-fail" class="num"></dd></div>
+        </dl>
+      </section>
+
+      <section class="compare" aria-labelledby="compare-h">
+        <div class="section-head">
+          <h2 id="compare-h">Side-by-side comparison</h2>
+          <fieldset class="filter">
+            <legend class="visually-hidden">Rows to show</legend>
+            <label><input type="radio" name="filter" value="all" checked> All records</label>
+            <label><input type="radio" name="filter" value="issues"> Needs attention</label>
+          </fieldset>
+        </div>
+        <p class="hint">Snapshot is the pre-cutover answer. TTL on recursive resolvers is the time left in their cache, in seconds.</p>
+        <div class="table-box">
+          <table id="table">
+            <caption class="visually-hidden">Per-record answers from the snapshot, authoritative servers and recursive resolvers, with a verdict</caption>
+            <thead><tr id="thead"></tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel export" aria-labelledby="export-h">
+        <h2 id="export-h">Export report</h2>
+        <p>Download the cutover report to attach to a change ticket or hand-off note.</p>
+        <div class="actions">
+          <button type="button" class="btn primary" id="dl-md">Download Markdown</button>
+          <button type="button" class="btn" id="dl-json">Download JSON</button>
+        </div>
+        <p class="hint">The sample's expected output is also published as static files: <a href="sample-report.md">sample-report.md</a> and <a href="sample-report.json">sample-report.json</a>.</p>
+        <details class="preview">
+          <summary>Preview Markdown report</summary>
+          <pre id="md-preview" tabindex="0"></pre>
+        </details>
+      </section>
+    </div>
+
+    <section class="panel cli" aria-labelledby="cli-h">
+      <h2 id="cli-h">Run real lookups locally</h2>
+      <p>The CLI sends queries only when you pass <code>--live</code>, and only to the IP addresses you name. Record a snapshot from the old provider before the change, then compare after it.</p>
+      <pre tabindex="0"><code>npm ci &amp;&amp; npm run build
+node dist/src/cli.js snapshot --live --plan plan.json --auth &lt;old-ns-ip&gt; --out snapshot.json
+node dist/src/cli.js compare --live --plan plan.json --snapshot snapshot.json \
+  --auth &lt;new-ns-ip&gt; --recursive &lt;resolver-ip&gt;,&lt;resolver-ip&gt; \
+  --save-run run.json --out report.md</code></pre>
+      <p class="hint">Open <code>run.json</code> here to review it side by side.</p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>MIT licensed. Sample data is synthetic. Fonts: Fira Sans and Fira Code (SIL OFL 1.1).</p>
+  </footer>
+</body>
+</html>

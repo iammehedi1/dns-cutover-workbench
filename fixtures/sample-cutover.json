@@ -1,0 +1,495 @@
+{
+  "title": "example.com move to new DNS host (sample)",
+  "sample": true,
+  "capturedAt": "2026-01-15T09:30:00Z",
+  "records": [
+    {
+      "name": "example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.20"
+      ]
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "expected": [
+        "2001:db8::20"
+      ]
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "expected": [
+        "example.com"
+      ]
+    },
+    {
+      "name": "shop.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.21"
+      ]
+    },
+    {
+      "name": "api.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.22"
+      ]
+    },
+    {
+      "name": "beta.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.30"
+      ]
+    },
+    {
+      "name": "app.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.23"
+      ]
+    },
+    {
+      "name": "cdn.example.com",
+      "type": "CNAME",
+      "expected": [
+        "cdn.new-host.example"
+      ]
+    },
+    {
+      "name": "dev.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.24"
+      ]
+    }
+  ],
+  "snapshot": [
+    {
+      "name": "example.com",
+      "type": "A",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.10"
+        ],
+        "ttl": 3600
+      }
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "2001:db8::10"
+        ],
+        "ttl": 3600
+      }
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "example.com"
+        ]
+      }
+    },
+    {
+      "name": "shop.example.com",
+      "type": "A",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.11"
+        ],
+        "ttl": 1800
+      }
+    },
+    {
+      "name": "api.example.com",
+      "type": "A",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.12"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "beta.example.com",
+      "type": "A",
+      "answer": {
+        "status": "NXDOMAIN",
+        "values": []
+      }
+    },
+    {
+      "name": "app.example.com",
+      "type": "A",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.13"
+        ],
+        "ttl": 3600
+      }
+    },
+    {
+      "name": "cdn.example.com",
+      "type": "CNAME",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "cdn.old-host.example"
+        ]
+      }
+    },
+    {
+      "name": "dev.example.com",
+      "type": "A",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.14"
+        ],
+        "ttl": 600
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "id": "auth-1",
+      "label": "New authoritative",
+      "address": "192.0.2.53",
+      "role": "authoritative"
+    },
+    {
+      "id": "rec-1",
+      "label": "Recursive A",
+      "address": "198.51.100.53",
+      "role": "recursive"
+    },
+    {
+      "id": "rec-2",
+      "label": "Recursive B",
+      "address": "198.51.100.54",
+      "role": "recursive"
+    }
+  ],
+  "observations": [
+    {
+      "name": "example.com",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.20"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "example.com",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.20"
+        ],
+        "ttl": 212
+      }
+    },
+    {
+      "name": "example.com",
+      "type": "A",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.20"
+        ],
+        "ttl": 87
+      }
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "2001:db8::20"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "2001:db8::20"
+        ],
+        "ttl": 240
+      }
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "2001:db8::20"
+        ],
+        "ttl": 19
+      }
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "example.com"
+        ]
+      }
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "example.com"
+        ]
+      }
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "example.com"
+        ]
+      }
+    },
+    {
+      "name": "shop.example.com",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.21"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "shop.example.com",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.11"
+        ],
+        "ttl": 1412
+      }
+    },
+    {
+      "name": "shop.example.com",
+      "type": "A",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.21"
+        ],
+        "ttl": 140
+      }
+    },
+    {
+      "name": "api.example.com",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.22"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "api.example.com",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.22"
+        ],
+        "ttl": 66
+      }
+    },
+    {
+      "name": "api.example.com",
+      "type": "A",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "TIMEOUT",
+        "values": []
+      }
+    },
+    {
+      "name": "beta.example.com",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.30"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "beta.example.com",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NXDOMAIN",
+        "values": []
+      }
+    },
+    {
+      "name": "beta.example.com",
+      "type": "A",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.30"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "app.example.com",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.23"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "app.example.com",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.23"
+        ],
+        "ttl": 151
+      }
+    },
+    {
+      "name": "app.example.com",
+      "type": "A",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "198.51.100.77"
+        ],
+        "ttl": 2900
+      }
+    },
+    {
+      "name": "cdn.example.com",
+      "type": "CNAME",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NXDOMAIN",
+        "values": []
+      }
+    },
+    {
+      "name": "cdn.example.com",
+      "type": "CNAME",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "cdn.old-host.example"
+        ]
+      }
+    },
+    {
+      "name": "cdn.example.com",
+      "type": "CNAME",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "cdn.old-host.example"
+        ]
+      }
+    },
+    {
+      "name": "dev.example.com",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.24"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "dev.example.com",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "SERVFAIL",
+        "values": []
+      }
+    },
+    {
+      "name": "dev.example.com",
+      "type": "A",
+      "resolver": "rec-2",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.24"
+        ],
+        "ttl": 300
+      }
+    }
+  ]
+}

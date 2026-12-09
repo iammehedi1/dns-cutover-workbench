@@ -1,0 +1,34 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck and unit tests (fixtures + report snapshots)
+        run: npm test
+      - name: Build Pages site
+        run: npm run build
+      - name: CLI smoke test (offline, recorded sample)
+        run: |
+          set +e
+          node dist/src/cli.js report --run fixtures/sample-cutover.json > report.md
+          code=$?
+          set -e
+          test "$code" = 3 # sample is "blocked"
+          diff report.md test/snapshots/sample-report.md
+      - run: npx playwright install --with-deps chromium
+      - name: Browser flow under /dns-cutover-workbench/
+        run: npm run test:e2e
+        env:
+          CI: true

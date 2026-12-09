@@ -1,0 +1,659 @@
+{
+  "title": "example.com move to new DNS host (sample)",
+  "sample": true,
+  "generatedAt": "2026-01-15T09:30:00Z",
+  "readiness": "blocked",
+  "counts": {
+    "ok": 3,
+    "wait": 3,
+    "fail": 3
+  },
+  "resolvers": [
+    {
+      "id": "auth-1",
+      "label": "New authoritative",
+      "address": "192.0.2.53",
+      "role": "authoritative"
+    },
+    {
+      "id": "rec-1",
+      "label": "Recursive A",
+      "address": "198.51.100.53",
+      "role": "recursive"
+    },
+    {
+      "id": "rec-2",
+      "label": "Recursive B",
+      "address": "198.51.100.54",
+      "role": "recursive"
+    }
+  ],
+  "results": [
+    {
+      "name": "example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.20"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.10"
+        ],
+        "ttl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "ttl": 212
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "ttl": 87
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        }
+      ],
+      "verdict": "agree",
+      "severity": "ok",
+      "note": "Authoritative matches the plan and every recursive resolver agrees."
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "expected": [
+        "2001:db8::20"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "2001:db8::10"
+        ],
+        "ttl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "ttl": 240
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "ttl": 19
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        }
+      ],
+      "verdict": "agree",
+      "severity": "ok",
+      "note": "Authoritative matches the plan and every recursive resolver agrees."
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "expected": [
+        "example.com"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "example.com"
+        ]
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ]
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ]
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ]
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        }
+      ],
+      "verdict": "agree",
+      "severity": "ok",
+      "note": "Authoritative matches the plan and every recursive resolver agrees."
+    },
+    {
+      "name": "shop.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.21"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.11"
+        ],
+        "ttl": 1800
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "192.0.2.11"
+            ],
+            "ttl": 1412
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value 192.0.2.11. Clears within 23m 32s."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "ttl": 140
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        }
+      ],
+      "verdict": "stale",
+      "severity": "wait",
+      "note": "Recursive A: Still serves the pre-cutover value 192.0.2.11. Clears within 23m 32s."
+    },
+    {
+      "name": "api.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.22"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.12"
+        ],
+        "ttl": 300
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.22"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.22"
+            ],
+            "ttl": 66
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "TIMEOUT",
+            "values": []
+          },
+          "verdict": "timeout",
+          "note": "No reply before the timeout. Retry before deciding."
+        }
+      ],
+      "verdict": "timeout",
+      "severity": "wait",
+      "note": "Recursive B: No reply before the timeout. Retry before deciding."
+    },
+    {
+      "name": "beta.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.30"
+      ],
+      "snapshot": {
+        "status": "NXDOMAIN",
+        "values": []
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.30"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NXDOMAIN",
+            "values": []
+          },
+          "verdict": "negative-cached",
+          "note": "Resolver still caches NXDOMAIN from before the name existed. It clears after the zone SOA negative TTL."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.30"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        }
+      ],
+      "verdict": "negative-cached",
+      "severity": "wait",
+      "note": "Recursive A: Resolver still caches NXDOMAIN from before the name existed. It clears after the zone SOA negative TTL."
+    },
+    {
+      "name": "app.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.23"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.13"
+        ],
+        "ttl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.23"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.23"
+            ],
+            "ttl": 151
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "198.51.100.77"
+            ],
+            "ttl": 2900
+          },
+          "verdict": "disagree",
+          "note": "Serves 198.51.100.77, which is neither the new nor the pre-cutover value."
+        }
+      ],
+      "verdict": "disagree",
+      "severity": "fail",
+      "note": "Recursive B: Serves 198.51.100.77, which is neither the new nor the pre-cutover value."
+    },
+    {
+      "name": "cdn.example.com",
+      "type": "CNAME",
+      "expected": [
+        "cdn.new-host.example"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "cdn.old-host.example"
+        ]
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NXDOMAIN",
+            "values": []
+          },
+          "verdict": "authoritative-nxdomain",
+          "note": "The authoritative server says the name does not exist. Create it before cutover."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "cdn.old-host.example"
+            ]
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value cdn.old-host.example."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "cdn.old-host.example"
+            ]
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value cdn.old-host.example."
+        }
+      ],
+      "verdict": "authoritative-nxdomain",
+      "severity": "fail",
+      "note": "The authoritative server says the name does not exist. Create it before cutover."
+    },
+    {
+      "name": "dev.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.24"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.14"
+        ],
+        "ttl": 600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "auth-1",
+            "label": "New authoritative",
+            "address": "192.0.2.53",
+            "role": "authoritative"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.24"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "rec-1",
+            "label": "Recursive A",
+            "address": "198.51.100.53",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "SERVFAIL",
+            "values": []
+          },
+          "verdict": "servfail",
+          "note": "Resolver returned SERVFAIL. Check DNSSEC (DS at the registrar) and delegation."
+        },
+        {
+          "resolver": {
+            "id": "rec-2",
+            "label": "Recursive B",
+            "address": "198.51.100.54",
+            "role": "recursive"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.24"
+            ],
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches authoritative."
+        }
+      ],
+      "verdict": "servfail",
+      "severity": "fail",
+      "note": "Recursive A: Resolver returned SERVFAIL. Check DNSSEC (DS at the registrar) and delegation."
+    }
+  ]
+}

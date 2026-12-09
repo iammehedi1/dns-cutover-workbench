@@ -1,0 +1,28 @@
+{
+  "name": "dns-cutover-workbench",
+  "version": "0.1.0",
+  "scripts": {
+    "build": "tsc && node scripts/build-site.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc && node --test dist/test/*.test.js",
+    "test:e2e": "playwright test",
+    "serve": "node scripts/serve.mjs",
+    "cli": "node dist/src/cli.js"
+  },
+  "license": "MIT",
+  "description": "Pre-cutover DNS snapshot, authoritative vs recursive comparison, and Markdown/JSON cutover reports.",
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "private": true,
+  "bin": {
+    "dns-cutover": "dist/src/cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

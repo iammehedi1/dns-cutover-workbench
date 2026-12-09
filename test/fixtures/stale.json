@@ -1,0 +1,67 @@
+{
+  "title": "stale record",
+  "sample": true,
+  "capturedAt": "2026-01-15T09:30:00Z",
+  "records": [
+    {
+      "name": "www.example.test",
+      "type": "A",
+      "expected": [
+        "203.0.113.20"
+      ]
+    }
+  ],
+  "snapshot": [
+    {
+      "name": "www.example.test",
+      "type": "A",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.10"
+        ],
+        "ttl": 3600
+      }
+    }
+  ],
+  "resolvers": [
+    {
+      "id": "auth-1",
+      "label": "Authoritative",
+      "address": "192.0.2.53",
+      "role": "authoritative"
+    },
+    {
+      "id": "rec-1",
+      "label": "Recursive A",
+      "address": "198.51.100.53",
+      "role": "recursive"
+    }
+  ],
+  "observations": [
+    {
+      "name": "www.example.test",
+      "type": "A",
+      "resolver": "auth-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "203.0.113.20"
+        ],
+        "ttl": 300
+      }
+    },
+    {
+      "name": "www.example.test",
+      "type": "A",
+      "resolver": "rec-1",
+      "answer": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.10"
+        ],
+        "ttl": 1712
+      }
+    }
+  ]
+}
