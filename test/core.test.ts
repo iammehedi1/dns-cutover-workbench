@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { compare, parseRun, toJSON, toMarkdown } from '../src/core.js';
+import { judgeHttps } from '../src/https-check.js';
 import { lookup, type Lookup } from '../src/resolve.js';
 
 // npm scripts run from the repo root; compiled tests live in dist/, fixtures stay in the source tree.
@@ -102,3 +103,13 @@ for (const [file, render] of [
     assert.equal(actual, readFileSync(path, 'utf8'));
   });
 }
+
+test('HTTPS check judges certificate name, trust, expiry and server errors', () => {
+  const now = Date.parse('2026-01-15T00:00:00Z');
+  const cert = { subject: { CN: 'www.example.com' }, subjectaltname: 'DNS:www.example.com, DNS:example.com', issuer: { O: 'Example CA' }, valid_from: 'Jan  1 00:00:00 2026 GMT', valid_to: 'Apr  1 00:00:00 2026 GMT' } as never;
+  assert.deepEqual(judgeHttps('www.example.com', cert, null, 200, now), { daysLeft: 76, problems: [] });
+  assert.match(judgeHttps('shop.example.com', cert, null, 200, now).problems[0], /does not cover shop\.example\.com/);
+  assert.match(judgeHttps('example.com', cert, 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 200, now).problems[0], /not trusted/);
+  assert.match(judgeHttps('example.com', cert, null, 200, Date.parse('2026-03-25T00:00:00Z')).problems[0], /expires in 7 days/);
+  assert.match(judgeHttps('example.com', cert, null, 502, now).problems[0], /HTTP 502/);
+});

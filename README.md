@@ -63,6 +63,19 @@ node dist/src/cli.js compare --live --plan plan.json --snapshot snapshot.json \
 - Exit codes: `0` ready, `2` waiting, `3` blocked, `1` usage or input error. So it can gate a script.
 - Open `run.json` in the demo page ("Open run file") to review it side by side. The file stays in the browser.
 
+### HTTPS destination check (read-only)
+
+Before or after the flip, check that the new destination serves the host over HTTPS:
+
+```sh
+node dist/src/cli.js https --live --plan plan.json --host www.example.com [--connect <ip>] [--path /]
+```
+
+- It sends one `HEAD` request to the IP, with SNI and `Host` set to the host. Nothing is written.
+- `--host` must be a record name in the plan. That list is the approved set; any other host is refused.
+- `--connect` defaults to the plan's expected A or AAAA value for the host, so you test the new destination before DNS points there.
+- It reports HTTP status, `Location`, certificate name match, trust, issuer and days to expiry. It fails on a name mismatch, an untrusted or expired certificate, under 14 days left, HTTP 5xx, or no response. Exit `0` pass, `3` fail.
+
 Offline, a recorded run can be re-rendered any time:
 
 ```sh
@@ -88,6 +101,7 @@ BASE_URL=https://iammehedi1.github.io/dns-cutover-workbench/ npm run test:e2e   
 - **One pure core.** `src/core.ts` holds the types, the verdict rules and both report renderers. It imports nothing from Node, so the CLI and the browser bundle share it. The demo cannot drift from the CLI.
 - **The network sits behind a flag and a lazy import.** `src/resolve.ts` is loaded only after `--live` passes. A recorded run (`CutoverRun` JSON) is the hand-off format between live capture, the report command and the browser.
 - **Explicit servers, IPs only.** Hostnames for nameservers would need the system resolver first. That hides which server answered, which is the thing being tested.
+- **Opt-in network, everywhere.** `snapshot`, `compare` and `https` all refuse to run without `--live`. The browser demo has no network code at all.
 - **Status comes from `node:dns` error codes.** ENOTFOUND is NXDOMAIN, ESERVFAIL is SERVFAIL, ETIMEOUT is a timeout, ENODATA is NOERROR with an empty answer.
 - **Deterministic reports.** The report timestamp is the run's capture time, not the render time. The same run always renders the same bytes, which is what makes snapshot tests and the published `sample-report.md` possible.
 - **Static demo, relative URLs.** esbuild bundles the browser code and the sample into one `app.js`. All asset paths are relative, so the site works under the `/dns-cutover-workbench/` subpath.
@@ -101,7 +115,7 @@ BASE_URL=https://iammehedi1.github.io/dns-cutover-workbench/ npm run test:e2e   
 - The negative-cache time for NXDOMAIN is not read from the SOA. The report says it clears "after the SOA negative TTL" without a number.
 - Some networks intercept all port 53 traffic (some VPNs and filtering DNS services). There, every server you name gets answered by the interceptor, and results look identical. The tool cannot detect this. On the build machine, `dig @192.0.2.1` (an address that should not answer) did answer, so live results there were not per-server. Run live checks from a network without DNS interception.
 - One query per server and record, one try. A timeout is reported, not retried.
-- The read-only HTTPS destination check from the original brief is not built.
+- The HTTPS check is CLI only and checks one host and IP per run. It does not follow redirects.
 
 ## Reused ideas
 
@@ -109,6 +123,7 @@ The owner's private DNS Checker and Domain Tools apps were read for ideas only. 
 
 - Fan out one lookup to several named resolvers and show the answers side by side (their propagation view).
 - Use a short per-server timeout, and record a failed server as a result instead of failing the whole run.
+- Report the TLS certificate's subject, issuer and expiry next to the DNS answers (their SSL check), here as the HTTPS destination check.
 
 This repo does it differently on purpose: it uses `node:dns` `Resolver` objects instead of shelling out to `dig`. So no user input reaches a shell, and it gets real status codes and TTLs instead of `+short` text.
 
