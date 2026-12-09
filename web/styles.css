@@ -41,7 +41,8 @@ p { margin: 0 0 0.75rem; }
 .wrap { width: min(100% - 2rem, 1240px); margin-inline: auto; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 10; background: var(--primary); color: #fff; padding: 0.75rem 1rem; border-radius: var(--radius); }
-.skip:focus { top: 1rem; color: #fff; }
+.skip:focus { top: 1rem; }
+.skip, .skip:hover, .skip:focus { color: #fff; }
 main:focus { outline: none; }
 
 .bar { background: var(--primary); color: #fff; }
@@ -61,8 +62,9 @@ main:focus { outline: none; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; margin-bottom: 1.5rem; box-shadow: 0 1px 2px rgb(15 23 42 / 0.05); }
 .panel > :last-child { margin-bottom: 0; }
+.panel > p { max-width: 65ch; }
 .empty { border-style: dashed; background: transparent; box-shadow: none; }
-.empty p { max-width: 75ch; color: var(--muted); }
+.empty p { max-width: 65ch; color: var(--muted); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.125rem; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); font: 500 0.9375rem/1 var(--sans); cursor: pointer; touch-action: manipulation; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
@@ -72,7 +74,7 @@ main:focus { outline: none; }
 .btn.primary:hover { background: var(--primary-hover); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .btn.quiet:hover { background: var(--surface-2); }
-.btn:disabled { cursor: not-allowed; color: #64748b; background: transparent; text-decoration: none; }
+.btn:disabled, .btn:disabled:hover { cursor: not-allowed; color: #64748b; background: transparent; text-decoration: none; }
 input[type=file]:focus-visible + .btn, .btn:has(+ input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .error { margin: 0.75rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--fail-line); background: var(--fail-bg); color: var(--fail); border-radius: var(--radius); max-width: 80ch; }
@@ -102,7 +104,7 @@ input[type=file]:focus-visible + .btn, .btn:has(+ input:focus-visible) { outline
 
 .table-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
-thead th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 600; font-size: 0.8125rem; color: #334155; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+thead th { position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 600; font-size: 0.8125rem; color: #334155; padding: 0.75rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
 tbody th, tbody td { text-align: left; vertical-align: top; padding: 0.75rem; border-bottom: 1px solid var(--line); }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody th { font-weight: 500; min-width: 12rem; }
@@ -149,9 +151,9 @@ pre::selection, pre ::selection { background: #3b5a85; color: #fff; }
   table, tbody, tr, th, td { display: block; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   tbody tr { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 0.75rem; overflow: hidden; }
-  tbody th, tbody td { border-bottom: 0; border-top: 1px solid var(--line); min-width: 0; max-width: none; padding: 0.625rem 0.75rem; }
+  tbody th, tbody td { border-bottom: 0; border-top: 1px solid var(--line); min-width: 0; max-width: none; padding: 0.75rem; }
   tbody th { grid-column: 1 / -1; border-top: 0; }
-  .verdict { grid-column: 1 / -1; order: 1; padding-top: 0; border-top: 0; }
+  .verdict { grid-column: 1 / -1; order: 1; padding-top: 0.25rem; border-top: 0; }
   .cell { order: 2; }
   .cell:nth-of-type(even) { border-left: 1px solid var(--line); }
   .verdict::before { display: none !important; }
