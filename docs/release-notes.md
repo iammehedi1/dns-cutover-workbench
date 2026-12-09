@@ -11,7 +11,7 @@ First public release.
 
 ### Tested commit
 
-`b7dac84efed82f447e403072a3872b7d12f77fcd`. The commit that adds this file changes docs only. CI also runs on it.
+`c0d479b2ce68611b3cb980f6a7b50146776e718b`. It fixes the design-hook findings (CSS only) on top of `b7dac84`, which first passed every check. The commit that updates this file changes docs only. CI also runs on it.
 
 ### Checks run locally (macOS, Node 23.11)
 
@@ -28,11 +28,22 @@ Note on the live DNS run: the build machine's network intercepts port 53. `dig @
 
 ### Checks run in CI (GitHub Actions, ubuntu-latest, Node 22)
 
-- CI run for the tested commit: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48335042914 (success)
+- CI run for the tested commit: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48336023983 (success). The earlier run for `b7dac84`: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48335042914 (success)
 - Steps: `npm ci`, `npm test` (11 pass), `npm run build`, offline CLI smoke test (exit code 3 and output equal to `test/snapshots/sample-report.md`), `npx playwright install --with-deps chromium`, `npm run test:e2e` (5 pass, 1 skipped).
-- Pages deploy run: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48335042906 (success)
+- Pages deploy run: https://github.com/iammehedi1/dns-cutover-workbench/actions/runs/48336024387 (success)
 
 No live DNS or HTTPS lookups run in CI, by design.
+
+### Design review
+
+- `impeccable detect` on the rendered page (local and published): 0 anti-patterns after the fixes.
+- Fixed:
+  - The skip link and the disabled Clear button lost contrast on hover (4.2:1). Both now stay above 4.5:1.
+  - Header and mobile table cells have 12px padding.
+  - Prose width is capped at 65ch.
+- A script measured the contrast of every visible text element at 1440 and 390 wide. The lowest was 5.88:1.
+- Static scan of `web/index.html:76` (`.table-box`) still reports cramped padding. This is a false positive. The table cells inside carry 12px padding, which the static scan cannot see; the rendered scan does not flag it.
+- Advisory "em-dash overuse" counts the `--live`, `--save-run` and similar CLI flags in code blocks. These are not prose dashes.
 
 ### Publication result
 
