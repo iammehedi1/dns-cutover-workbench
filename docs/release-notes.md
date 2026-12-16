@@ -1,5 +1,37 @@
 # Release notes
 
+## 0.2.0 (2026-12-16)
+
+Rebuilt core and a new workbench.
+
+- DNS wire codec in TypeScript (RFC 1035 compression, EDNS0, RFC 3597), used by UDP, TCP fallback, DoH (RFC 8484) and the simulator.
+- Records: A, AAAA, CNAME, MX, TXT, NS, SOA, CAA, DS, DNSKEY. Zone checks: SOA serials and AA flag, DNSSEC DS-to-DNSKEY (key tag and digest), mail impact (MX, SPF, DMARC, DKIM, new sending IPs), CAA.
+- TTL-aware planner (`plan`): lowering schedule, earliest safe switch, resolver TTL floors, NS and DS steps.
+- DoH propagation matrix (`compare --doh cloudflare,google,quad9`), `discover`, per-IP `https` check.
+- Deterministic cache simulator with four synthetic scenarios (`simulate`).
+- Workbench: log-scale cutover clock, propagation matrix with keyboard navigation, inspector with the decoded DNS message, zone checks, schedule, report downloads.
+
+### Tested commit
+
+The release tag's commit. CI run URL is on the release page.
+
+### Checks run locally (macOS, Node 24)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Typecheck + unit tests | `npm test` | 54 pass, 0 fail |
+| Browser flow, 1440x900 and 390x844, keyboard on desktop | `npm run test:e2e` | 15 pass, 1 skipped |
+| CLI goldens and exit codes | `simulate --scenario <id>` vs `test/snapshots/` | match |
+| Design detector on the rendered page | `impeccable detect` | remaining: `--` CLI flags counted as dashes, small 4px gaps inside table cells |
+
+### Checks run in CI
+
+`npm test`, site build, CLI goldens (`report` exit 3, `simulate --scenario ns-move-dnssec` exit 3), Playwright flow. No live DNS queries run in CI in this release.
+
+### Not verified
+
+- Live UDP answers from this build machine: its network intercepts port 53. Transports are tested against local loopback servers.
+
 ## 0.1.0 (2026-12-09)
 
 First public release.

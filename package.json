@@ -1,6 +1,6 @@
 {
   "name": "dns-cutover-workbench",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "build": "tsc && node scripts/build-site.mjs",
     "typecheck": "tsc --noEmit",
@@ -10,7 +10,7 @@
     "cli": "node dist/src/cli.js"
   },
   "license": "MIT",
-  "description": "Pre-cutover DNS snapshot, authoritative vs recursive comparison, and Markdown/JSON cutover reports.",
+  "description": "Plan a DNS cutover around TTLs, check the new zone (SOA, DNSSEC, mail, CAA), and see which resolvers still cache the old answer.",
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^26.6.11",

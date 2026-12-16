@@ -5,6 +5,9 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -27,6 +30,12 @@ jobs:
           set -e
           test "$code" = 3 # sample is "blocked"
           diff report.md test/snapshots/sample-report.md
+          set +e
+          node dist/src/cli.js simulate --scenario ns-move-dnssec > ns.md
+          code=$?
+          set -e
+          test "$code" = 3 # stale DS blocks the move
+          diff ns.md test/snapshots/ns-move-dnssec.md
       - run: npx playwright install --with-deps chromium
       - name: Browser flow under /dns-cutover-workbench/
         run: npm run test:e2e
