@@ -2,17 +2,17 @@
 
 > Sample data. Every name and address below is a reserved example value (RFC 2606, RFC 5737, RFC 3849).
 
-- Generated: 2026-01-15T09:30:00Z
-- Readiness: **BLOCKED**. Blocked: at least one record is wrong at the source or disagrees. Fix before announcing the cutover.
+- Captured: 2026-01-15T09:30:00Z
+- Readiness: **BLOCKED**. Blocked: a record is wrong at the source, a resolver disagrees, or a zone check fails. Fix before announcing the cutover.
 - Records: 9 (ok 3, waiting 3, failing 3)
 
 ## Resolvers
 
-- New authoritative (authoritative, 192.0.2.53)
-- Recursive A (recursive, 198.51.100.53)
-- Recursive B (recursive, 198.51.100.54)
+- New authoritative: authoritative, 192.0.2.53
+- Recursive A: recursive, 198.51.100.53
+- Recursive B: recursive, 198.51.100.54
 
-## Comparison
+## Propagation matrix
 
 | Record | Snapshot | New authoritative | Recursive A | Recursive B | Verdict |
 | --- | --- | --- | --- | --- | --- |
@@ -26,11 +26,11 @@
 | cdn.example.com CNAME | cdn.old-host.example | NXDOMAIN | cdn.old-host.example | cdn.old-host.example | Missing at source |
 | dev.example.com A | 192.0.2.14 (TTL 600) | 203.0.113.24 (TTL 300) | SERVFAIL | 203.0.113.24 (TTL 300) | SERVFAIL |
 
-## Findings
+## Record findings
 
-- **shop.example.com A**: Stale cache (wait). Recursive A: Still serves the pre-cutover value 192.0.2.11. Clears within 23m 32s.
+- **shop.example.com A**: Stale cache (wait). Recursive A: Still serves the pre-cutover value 192.0.2.11. Clears within 23m 32s. All caches clear within 23m 32s.
 - **api.example.com A**: Timed out (wait). Recursive B: No reply before the timeout. Retry before deciding.
 - **beta.example.com A**: NXDOMAIN cached (wait). Recursive A: Resolver still caches NXDOMAIN from before the name existed. It clears after the zone SOA negative TTL.
-- **app.example.com A**: Disagrees (fail). Recursive B: Serves 198.51.100.77, which is neither the new nor the pre-cutover value.
-- **cdn.example.com CNAME**: Missing at source (fail). The authoritative server says the name does not exist. Create it before cutover.
-- **dev.example.com A**: SERVFAIL (fail). Recursive A: Resolver returned SERVFAIL. Check DNSSEC (DS at the registrar) and delegation.
+- **app.example.com A**: Disagrees (fail). Recursive B: Serves 198.51.100.77, which is neither the planned nor the pre-cutover value.
+- **cdn.example.com CNAME**: Missing at source (fail). New authoritative: The authoritative server says the name does not exist. Create it before cutover.
+- **dev.example.com A**: SERVFAIL (fail). Recursive A: Resolver returned SERVFAIL. After a nameserver move this usually means a DS record at the registrar that the new provider cannot satisfy.

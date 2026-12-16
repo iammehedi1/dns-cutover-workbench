@@ -1,0 +1,7 @@
+[
+  { "name": "example.com", "type": "A", "answer": { "status": "NOERROR", "values": ["192.0.2.10"], "ttl": 3600, "aa": true } },
+  { "name": "example.com", "type": "AAAA", "answer": { "status": "NOERROR", "values": ["2001:db8::10"], "ttl": 3600, "aa": true } },
+  { "name": "www.example.com", "type": "CNAME", "answer": { "status": "NOERROR", "values": ["example.com"], "ttl": 3600, "aa": true } },
+  { "name": "example.com", "type": "MX", "answer": { "status": "NOERROR", "values": ["10 mx1.mail-provider.example"], "ttl": 3600, "aa": true } },
+  { "name": "example.com", "type": "SOA", "answer": { "status": "NOERROR", "values": ["ns1.dns-provider.example hostmaster.example.com 2026030901 7200 3600 1209600 3600"], "ttl": 3600, "aa": true } }
+]

@@ -1,8 +1,15 @@
 {
-  "title": "example.com move to new DNS host",
+  "title": "example.com move to a new web server",
+  "zone": "example.com",
   "records": [
     { "name": "example.com", "type": "A", "expected": ["203.0.113.20"] },
     { "name": "example.com", "type": "AAAA", "expected": ["2001:db8::20"] },
-    { "name": "www.example.com", "type": "CNAME", "expected": ["example.com"] }
-  ]
+    { "name": "www.example.com", "type": "CNAME", "expected": ["example.com"] },
+    { "name": "example.com", "type": "MX", "expected": ["10 mx1.mail-provider.example"] }
+  ],
+  "options": {
+    "caIssuers": ["letsencrypt.org"],
+    "dkimSelectors": ["s1"],
+    "mailSenders": ["203.0.113.20"]
+  }
 }

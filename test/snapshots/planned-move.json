@@ -1,0 +1,897 @@
+{
+  "title": "example.com web server move (sample)",
+  "zone": "example.com",
+  "sample": true,
+  "generatedAt": "2026-03-10T14:04:00Z",
+  "readiness": "waiting",
+  "counts": {
+    "ok": 1,
+    "wait": 4,
+    "fail": 0
+  },
+  "resolvers": [
+    {
+      "id": "ns1",
+      "label": "ns1 (authoritative)",
+      "address": "198.51.100.53",
+      "role": "authoritative",
+      "transport": "simulated"
+    },
+    {
+      "id": "ns2",
+      "label": "ns2 (authoritative)",
+      "address": "198.51.100.54",
+      "role": "authoritative",
+      "transport": "simulated"
+    },
+    {
+      "id": "pub-a",
+      "label": "Public resolver A",
+      "address": "simulated",
+      "role": "recursive",
+      "transport": "simulated"
+    },
+    {
+      "id": "pub-b",
+      "label": "Public resolver B",
+      "address": "simulated",
+      "role": "recursive",
+      "transport": "simulated"
+    },
+    {
+      "id": "pub-c",
+      "label": "Public resolver C",
+      "address": "simulated",
+      "role": "recursive",
+      "transport": "simulated"
+    },
+    {
+      "id": "isp",
+      "label": "ISP resolver (600 s floor)",
+      "address": "simulated",
+      "role": "recursive",
+      "transport": "simulated"
+    }
+  ],
+  "results": [
+    {
+      "name": "example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.20"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.10"
+        ],
+        "aa": true,
+        "ad": false,
+        "ttl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "ns1",
+            "label": "ns1 (authoritative)",
+            "address": "198.51.100.53",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "ns2",
+            "label": "ns2 (authoritative)",
+            "address": "198.51.100.54",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "pub-a",
+            "label": "Public resolver A",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 263
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "pub-b",
+            "label": "Public resolver B",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "192.0.2.10"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 4
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value 192.0.2.10. Clears within 4s."
+        },
+        {
+          "resolver": {
+            "id": "pub-c",
+            "label": "Public resolver C",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "192.0.2.10"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 25
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value 192.0.2.10. Clears within 25s."
+        },
+        {
+          "resolver": {
+            "id": "isp",
+            "label": "ISP resolver (600 s floor)",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.20"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 379
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "verdict": "stale",
+      "severity": "wait",
+      "note": "Public resolver B: Still serves the pre-cutover value 192.0.2.10. Clears within 4s.",
+      "clearsIn": 25
+    },
+    {
+      "name": "example.com",
+      "type": "AAAA",
+      "expected": [
+        "2001:db8::20"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "2001:db8::10"
+        ],
+        "aa": true,
+        "ad": false,
+        "ttl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "ns1",
+            "label": "ns1 (authoritative)",
+            "address": "198.51.100.53",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "ns2",
+            "label": "ns2 (authoritative)",
+            "address": "198.51.100.54",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "pub-a",
+            "label": "Public resolver A",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 251
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "pub-b",
+            "label": "Public resolver B",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::10"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 29
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value 2001:db8::10. Clears within 29s."
+        },
+        {
+          "resolver": {
+            "id": "pub-c",
+            "label": "Public resolver C",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::20"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 211
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "isp",
+            "label": "ISP resolver (600 s floor)",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "2001:db8::10"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 50
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value 2001:db8::10. Clears within 50s."
+        }
+      ],
+      "verdict": "stale",
+      "severity": "wait",
+      "note": "Public resolver B: Still serves the pre-cutover value 2001:db8::10. Clears within 29s.",
+      "clearsIn": 50
+    },
+    {
+      "name": "www.example.com",
+      "type": "CNAME",
+      "expected": [
+        "example.com"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "example.com"
+        ],
+        "aa": true,
+        "ad": false,
+        "ttl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "ns1",
+            "label": "ns1 (authoritative)",
+            "address": "198.51.100.53",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 3600
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "ns2",
+            "label": "ns2 (authoritative)",
+            "address": "198.51.100.54",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 3600
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "pub-a",
+            "label": "Public resolver A",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 2113
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "pub-b",
+            "label": "Public resolver B",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 2739
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "pub-c",
+            "label": "Public resolver C",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 3494
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "isp",
+            "label": "ISP resolver (600 s floor)",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "example.com"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 1922
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "verdict": "agree",
+      "severity": "ok",
+      "note": "Authoritative matches the plan and every recursive resolver agrees."
+    },
+    {
+      "name": "static.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.21"
+      ],
+      "snapshot": {
+        "status": "NOERROR",
+        "values": [
+          "192.0.2.11"
+        ],
+        "aa": true,
+        "ad": false,
+        "ttl": 1800
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "ns1",
+            "label": "ns1 (authoritative)",
+            "address": "198.51.100.53",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "ns2",
+            "label": "ns2 (authoritative)",
+            "address": "198.51.100.54",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "pub-a",
+            "label": "Public resolver A",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 292
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "pub-b",
+            "label": "Public resolver B",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 65
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "pub-c",
+            "label": "Public resolver C",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.21"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 285
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "isp",
+            "label": "ISP resolver (600 s floor)",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "192.0.2.11"
+            ],
+            "aa": false,
+            "ad": false,
+            "ttl": 1
+          },
+          "verdict": "stale",
+          "note": "Still serves the pre-cutover value 192.0.2.11. Clears within 1s."
+        }
+      ],
+      "verdict": "stale",
+      "severity": "wait",
+      "note": "ISP resolver (600 s floor): Still serves the pre-cutover value 192.0.2.11. Clears within 1s.",
+      "clearsIn": 1
+    },
+    {
+      "name": "staging.example.com",
+      "type": "A",
+      "expected": [
+        "203.0.113.22"
+      ],
+      "snapshot": {
+        "status": "NXDOMAIN",
+        "values": [],
+        "aa": true,
+        "ad": false,
+        "negTtl": 3600
+      },
+      "authoritative": [
+        {
+          "resolver": {
+            "id": "ns1",
+            "label": "ns1 (authoritative)",
+            "address": "198.51.100.53",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.22"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        },
+        {
+          "resolver": {
+            "id": "ns2",
+            "label": "ns2 (authoritative)",
+            "address": "198.51.100.54",
+            "role": "authoritative",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NOERROR",
+            "values": [
+              "203.0.113.22"
+            ],
+            "aa": true,
+            "ad": false,
+            "ttl": 300
+          },
+          "verdict": "agree",
+          "note": "Matches the plan."
+        }
+      ],
+      "recursive": [
+        {
+          "resolver": {
+            "id": "pub-a",
+            "label": "Public resolver A",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NXDOMAIN",
+            "values": [],
+            "aa": false,
+            "ad": false,
+            "negTtl": 1676
+          },
+          "verdict": "negative-cached",
+          "note": "Resolver still caches NXDOMAIN from before the name existed. It clears within 27m 56s (SOA negative TTL)."
+        },
+        {
+          "resolver": {
+            "id": "pub-b",
+            "label": "Public resolver B",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NXDOMAIN",
+            "values": [],
+            "aa": false,
+            "ad": false,
+            "negTtl": 1638
+          },
+          "verdict": "negative-cached",
+          "note": "Resolver still caches NXDOMAIN from before the name existed. It clears within 27m 18s (SOA negative TTL)."
+        },
+        {
+          "resolver": {
+            "id": "pub-c",
+            "label": "Public resolver C",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NXDOMAIN",
+            "values": [],
+            "aa": false,
+            "ad": false,
+            "negTtl": 462
+          },
+          "verdict": "negative-cached",
+          "note": "Resolver still caches NXDOMAIN from before the name existed. It clears within 7m 42s (SOA negative TTL)."
+        },
+        {
+          "resolver": {
+            "id": "isp",
+            "label": "ISP resolver (600 s floor)",
+            "address": "simulated",
+            "role": "recursive",
+            "transport": "simulated"
+          },
+          "answer": {
+            "status": "NXDOMAIN",
+            "values": [],
+            "aa": false,
+            "ad": false,
+            "negTtl": 1900
+          },
+          "verdict": "negative-cached",
+          "note": "Resolver still caches NXDOMAIN from before the name existed. It clears within 31m 40s (SOA negative TTL)."
+        }
+      ],
+      "verdict": "negative-cached",
+      "severity": "wait",
+      "note": "Public resolver A: Resolver still caches NXDOMAIN from before the name existed. It clears within 27m 56s (SOA negative TTL).",
+      "clearsIn": 1900
+    }
+  ],
+  "checks": [
+    {
+      "id": "soa",
+      "title": "SOA serials",
+      "severity": "ok",
+      "summary": "All 2 authoritative servers serve serial 2026031001 with the AA flag.",
+      "findings": [
+        {
+          "severity": "info",
+          "text": "Negative-cache TTL is 1h (min of SOA minimum 3600 and SOA TTL 3600). A name created now may stay NXDOMAIN that long at resolvers that already asked."
+        }
+      ]
+    },
+    {
+      "id": "dnssec",
+      "title": "DNSSEC chain",
+      "severity": "ok",
+      "summary": "The parent DS authenticates a key the new provider serves. The chain survives the move.",
+      "findings": [
+        {
+          "severity": "ok",
+          "text": "DS 64591 (ECDSAP256SHA256, digest type 2) matches a DNSKEY the new provider serves; digest verified."
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "title": "Mail impact",
+      "severity": "warn",
+      "summary": "Mail records change; review before switching.",
+      "findings": [
+        {
+          "severity": "warn",
+          "text": "SPF changes. Added: ip4:203.0.113.20. Removed: ip4:192.0.2.10."
+        },
+        {
+          "severity": "ok",
+          "text": "New sending IP 203.0.113.20 is authorized by SPF (ip4:203.0.113.20)."
+        }
+      ]
+    },
+    {
+      "id": "caa",
+      "title": "CAA (certificate issuance)",
+      "severity": "ok",
+      "summary": "CAA allows the new host's CA.",
+      "findings": [
+        {
+          "severity": "info",
+          "text": "CAs allowed to issue: letsencrypt.org."
+        },
+        {
+          "severity": "ok",
+          "text": "letsencrypt.org may issue, so the new host can get a certificate."
+        }
+      ]
+    }
+  ],
+  "plan": {
+    "now": "2026-03-09T12:00:00Z",
+    "switchAt": "2026-03-10T14:00:00Z",
+    "earliestSafe": "2026-03-09T15:00:00Z",
+    "safe": true,
+    "convergedBy": "2026-03-10T14:10:00Z",
+    "maxOldTtl": 3600,
+    "lowTtl": 300,
+    "steps": [
+      {
+        "at": "2026-03-09T12:00:00Z",
+        "offset": -93600,
+        "kind": "prepare",
+        "title": "Snapshot the current provider",
+        "detail": "Record every planned name from the old authoritative servers. Stale-cache detection and the mail diff compare against it.",
+        "command": "dns-cutover snapshot --live --plan plan.json --auth <old-ns-ip> --out snapshot.json"
+      },
+      {
+        "at": "2026-03-09T12:00:00Z",
+        "offset": -93600,
+        "kind": "prepare",
+        "title": "Create 1 new name early",
+        "detail": "staging.example.com A. A resolver that asked before the name existed caches NXDOMAIN for 1h. Creating them early (at the provider that is live now) avoids that."
+      },
+      {
+        "at": "2026-03-09T14:00:00Z",
+        "offset": -86400,
+        "kind": "prepare",
+        "title": "TTLs lowered to 300 s",
+        "detail": "3 records: example.com A (1h), example.com AAAA (1h), static.example.com A (30m). Resolvers that cached them before this keep the old TTL for up to 1h."
+      },
+      {
+        "at": "2026-03-09T15:00:00Z",
+        "offset": -82800,
+        "kind": "wait",
+        "title": "Earliest safe switch",
+        "detail": "From here every resolver holds the record for at most 10m, so the switch converges within that."
+      },
+      {
+        "at": "2026-03-10T14:00:00Z",
+        "offset": 0,
+        "kind": "switch",
+        "title": "Switch the records",
+        "detail": "Update 3 changed records at the provider."
+      },
+      {
+        "at": "2026-03-10T14:01:00Z",
+        "offset": 60,
+        "kind": "verify",
+        "title": "First propagation check",
+        "detail": "Authoritative servers must already serve the plan. Recursive waits are expected until convergence; failures are not.",
+        "command": "dns-cutover compare --live --plan plan.json --snapshot snapshot.json --auth <new-ns-ip> --doh cloudflare,google,quad9"
+      },
+      {
+        "at": "2026-03-10T14:10:00Z",
+        "offset": 600,
+        "kind": "verify",
+        "title": "Caches converged",
+        "detail": "Every cache that respects TTLs has the new answer. The compare run should exit 0 (ready)."
+      },
+      {
+        "at": "2026-03-11T14:10:00Z",
+        "offset": 87000,
+        "kind": "cleanup",
+        "title": "Raise TTLs back",
+        "detail": "Until now a rollback converges within 10m. Raise TTLs once the new host is proven."
+      }
+    ],
+    "warnings": [
+      "Some resolvers raise TTLs below 600 s to 600 s, so a 300 s TTL behaves like 600 s there."
+    ]
+  }
+}
