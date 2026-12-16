@@ -17,6 +17,7 @@ async function open(page: Page, hash = '') {
 test('default scenario renders every section from the bundled CLI code', async ({ page }) => {
   const { failed, errors } = await open(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('WordPress store moves servers, TTLs lowered 24 h ahead');
+  await expect(page.locator('#clock-meta')).toHaveText('T-26h to T+3h · T = 2026-03-10 14:00:00 UTC');
   await expect(page.locator('#notice')).toContainText('Simulated resolver caches');
   await expect(readiness(page)).toHaveText('WAITING');
   await expect(page.getByRole('radio', { name: 'Planned move' })).toBeChecked();
@@ -93,9 +94,21 @@ test('a saved run file opens, and a bad one shows an error', async ({ page }) =>
   await open(page);
   await page.locator('#run-file').setInputFiles('fixtures/sample-cutover.json');
   await expect(readiness(page)).toHaveText('BLOCKED');
+  await expect(page.locator('#facts')).toContainText('2026-01-15 09:30:00 UTC');
   await expect(page.locator('#clock')).toBeHidden();
+  const offsetRun = JSON.parse(await readFile('fixtures/sample-cutover.json', 'utf8'));
+  offsetRun.capturedAt = '2026-01-15T09:30:00+02:00';
+  await page.locator('#run-file').setInputFiles({ name: 'offset-run.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(offsetRun)) });
+  await expect(page.locator('#facts')).toContainText('2026-01-15 07:30:00 UTC');
   await page.locator('#run-file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":') });
   await expect(page.getByRole('alert')).toContainText('Could not load broken.json');
+});
+
+test('the live-run button reports the missing file without claiming a CI job exists', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Load live run' }).click();
+  await expect(page.getByRole('alert')).toContainText('This build has no live run');
+  await expect(page.getByRole('alert')).not.toContainText('CI publishes');
 });
 
 test('keyboard users reach main content through the skip link', async ({ page, isMobile }) => {

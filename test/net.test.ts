@@ -74,9 +74,15 @@ const doh = createHttp((req, res) => {
   const url = new URL(req.url!, 'http://x');
   if (url.pathname === '/500') return res.writeHead(500).end();
   if (url.pathname === '/html') return res.writeHead(200, { 'content-type': 'text/html' }).end('<html>');
-  const b64 = url.searchParams.get('dns')!.replace(/-/g, '+').replace(/_/g, '/');
+  const raw = url.searchParams.get('dns');
+  if (!raw) return res.writeHead(400).end('missing dns');
+  const b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
   const q = decodeMessage(fromBase64(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
   const [m] = respond(q, false);
+  if (url.pathname === '/wrongtype') {
+    const wrong = { ...m!, question: [{ ...q.question[0]!, type: TYPE.AAAA }], answer: [] };
+    return res.writeHead(200, { 'content-type': 'application/dns-message' }).end(encodeMessage(wrong));
+  }
   res.writeHead(200, { 'content-type': 'application/dns-message' }).end(encodeMessage({ ...m!, flags: { ...m!.flags, aa: false, ra: true, ad: true } }));
 });
 
@@ -143,6 +149,15 @@ test('DoH (RFC 8484 GET): answer, AD flag, HTTP errors and wrong content types',
   await assert.rejects(queryDoh('http://198.51.100.1/dns-query', 'a.example', 1, { timeoutMs: 100 }), /must be https/);
   assert.throws(() => checkDohUrl('ftp://x'), /must be https/);
   assert.equal(checkDohUrl('https://dns.example/dns-query'), 'https://dns.example/dns-query');
+});
+
+test('DoH: rejects a mismatched question type, keeps query strings in custom URLs, and validates URLs', async () => {
+  await assert.rejects(queryDoh(dohRes('/wrongtype').address, 'www.example.test', TYPE.A, { timeoutMs: 800 }), /does not match the question/);
+  const withQuery = await lookup(dohRes('/dns-query?token=1'), 'www.example.test', 'A', o());
+  assert.equal(withQuery.status, 'NOERROR');
+  assert.equal(withQuery.values[0], '203.0.113.20');
+  assert.throws(() => checkDohUrl('https://'), /valid https/);
+  assert.equal(checkDohUrl('HTTPS://dns.example/dns-query'), 'HTTPS://dns.example/dns-query');
 });
 
 // ---------- HTTPS per-IP check against a local TLS server with a throwaway certificate ----------

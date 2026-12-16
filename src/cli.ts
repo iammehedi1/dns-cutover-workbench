@@ -8,6 +8,7 @@ import {
   formatSeconds,
   parsePlan,
   parseRun,
+  parseSnapshot,
   planCutover,
   planMarkdown,
   plannerInputFromRun,
@@ -77,18 +78,16 @@ function readPlan(path: string | undefined): Plan {
 }
 
 function readSnapshot(path: string): SnapshotEntry[] {
-  let data: unknown;
   try {
-    data = JSON.parse(readText(path));
+    return parseSnapshot(readText(path));
   } catch (e) {
-    throw e instanceof UsageError ? e : new UsageError(`${path} is not valid JSON.`);
+    throw e instanceof UsageError ? e : new UsageError(`${path}: ${(e as Error).message}`);
   }
-  if (!Array.isArray(data)) throw new UsageError(`${path} must be the JSON array written by "snapshot".`);
-  return data as SnapshotEntry[];
 }
 
 function ipList(flag: string, value: string, role: Resolver['role']): Resolver[] {
   const list = value.split(',').map((a) => a.trim()).filter(Boolean);
+  if (!list.length) throw new UsageError(`${flag} needs at least one IP address.`);
   const bad = list.find((a) => !isIP(a));
   if (bad) throw new UsageError(`${flag}: "${bad}" is not an IP address. Pass server IPs, not hostnames (or --auth auto).`);
   const prefix = role === 'authoritative' ? 'auth' : 'rec';
@@ -97,20 +96,23 @@ function ipList(flag: string, value: string, role: Resolver['role']): Resolver[]
 
 async function dohList(value: string): Promise<Resolver[]> {
   const { DOH_PROVIDERS, checkDohUrl } = await import('./net/dns.js');
-  return value
+  const values = value
     .split(',')
     .map((v) => v.trim())
-    .filter(Boolean)
-    .map((v, i): Resolver => {
-      const url = DOH_PROVIDERS[v.toLowerCase()] ?? v;
-      try {
-        checkDohUrl(url);
-      } catch (e) {
-        throw new UsageError(`--doh: ${(e as Error).message} Known providers: ${Object.keys(DOH_PROVIDERS).join(', ')}.`);
-      }
-      const label = DOH_PROVIDERS[v.toLowerCase()] ? `${v[0]!.toUpperCase()}${v.slice(1).toLowerCase()} (DoH)` : `DoH ${new URL(url).host}`;
-      return { id: `doh-${i + 1}`, label, address: url, role: 'recursive', transport: 'doh' };
-    });
+    .filter(Boolean);
+  if (!values.length) throw new UsageError('--doh needs at least one provider or URL.');
+  return values.map((v, i): Resolver => {
+    const key = v.toLowerCase();
+    const known = Object.hasOwn(DOH_PROVIDERS, key) ? DOH_PROVIDERS[key] : undefined;
+    const url = known ?? v;
+    try {
+      checkDohUrl(url);
+    } catch (e) {
+      throw new UsageError(`--doh: ${(e as Error).message} Known providers: ${Object.keys(DOH_PROVIDERS).join(', ')}.`);
+    }
+    const label = known ? `${v[0]!.toUpperCase()}${v.slice(1).toLowerCase()} (DoH)` : `DoH ${new URL(url).host}`;
+    return { id: `doh-${i + 1}`, label, address: url, role: 'recursive', transport: 'doh' };
+  });
 }
 
 async function discover(zone: string, doh: Resolver, timeoutMs: number): Promise<Resolver[]> {
@@ -229,8 +231,13 @@ async function main(argv: string[]): Promise<number> {
 
   if (cmd === 'plan') {
     let run: CutoverRun;
-    if (o.run) run = parseRun(readText(o.run));
-    else {
+    if (o.run) {
+      try {
+        run = parseRun(readText(o.run));
+      } catch (e) {
+        throw e instanceof UsageError ? e : new UsageError(`${o.run}: ${(e as Error).message}`);
+      }
+    } else {
       const plan = readPlan(o.plan);
       if (!o.snapshot) throw new UsageError('plan needs --snapshot <snap.json> (or --run <run.json>), to read the current TTLs.');
       const snapshot = readSnapshot(o.snapshot);
@@ -290,6 +297,7 @@ async function main(argv: string[]): Promise<number> {
     const bad = addresses.find((a) => !isIP(a));
     if (!addresses.length || bad) throw new UsageError(bad ? `--connect: "${bad}" is not an IP address.` : 'Pass --connect <ip>, or give the host (or its CNAME target) A/AAAA records with expected values in the plan.');
     if (!o.path.startsWith('/')) throw new UsageError('--path must start with "/".');
+    if (/[\u0000-\u0020\u007f]/.test(o.path)) throw new UsageError('--path must not contain spaces or control characters (percent-encode them).');
     const { checkHttpsAll, httpsMarkdown } = await import('./net/https.js');
     const port = intOpt('port', o.port, 1, 65535);
     const result = await checkHttpsAll(host, addresses, o.path, { timeoutMs, ...(port ? { port } : {}) });
@@ -357,10 +365,12 @@ async function main(argv: string[]): Promise<number> {
 }
 
 main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
+  (code) => {
+    process.exitCode = code;
+  },
   (e) => {
     const usage = e instanceof UsageError || String(e?.code).startsWith('ERR_PARSE_ARGS');
     process.stderr.write(`${usage ? '' : 'Unexpected error: '}${(e as Error).message}\n${usage ? 'Run with --help for usage.\n' : ''}`);
-    process.exit(1);
+    process.exitCode = 1;
   },
 );

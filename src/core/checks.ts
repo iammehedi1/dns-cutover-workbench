@@ -52,6 +52,14 @@ export function serialCompare(a: number, b: number): -1 | 0 | 1 | undefined {
   return d < 0x80000000 ? -1 : 1;
 }
 
+function soaValue(v: string): { serial: number; minimum: number } | undefined {
+  const f = v.trim().split(/\s+/);
+  if (f.length < 7) return undefined;
+  const nums = f.slice(2, 7).map(Number);
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 0xffffffff)) return undefined;
+  return { serial: nums[0]!, minimum: nums[4]! };
+}
+
 function soaCheck(run: CutoverRun, zone: string): Check {
   const auth = run.resolvers.filter((r) => r.role === 'authoritative');
   const rows = auth.map((r) => ({ r, a: find(run.observations, zone, 'SOA', (o) => o.resolver === r.id)?.answer }));
@@ -61,7 +69,11 @@ function soaCheck(run: CutoverRun, zone: string): Check {
     if (!a) continue;
     if (a.status !== 'NOERROR' || !a.values.length) findings.push({ severity: 'fail', text: `${r.label}: SOA lookup returned ${a.status}${a.error ? ` (${a.error})` : ''}.` });
     else if (a.aa === false) findings.push({ severity: 'fail', text: `${r.label}: answered without the AA flag. It is not authoritative for ${zone}.` });
-    else serials.push({ label: r.label, serial: Number(a.values[0]!.split(/\s+/)[2]) });
+    else {
+      const parsed = soaValue(a.values[0]!);
+      if (!parsed) findings.push({ severity: 'fail', text: `${r.label}: SOA answer is malformed (expected mname rname serial refresh retry expire minimum).` });
+      else serials.push({ label: r.label, serial: parsed.serial });
+    }
   }
   if (!rows.some((x) => x.a)) return { id: 'soa', title: 'SOA serials', severity: 'info', summary: 'No SOA answers were captured.', findings };
   const newest = serials.reduce<number | undefined>((n, s) => (n === undefined || serialCompare(n, s.serial) === -1 ? s.serial : n), undefined);
@@ -71,9 +83,12 @@ function soaCheck(run: CutoverRun, zone: string): Check {
   }
   const soa = rows.find((x) => x.a?.status === 'NOERROR' && x.a.values.length)?.a;
   if (soa) {
-    const f = soa.values[0]!.split(/\s+/);
-    const neg = Math.min(Number(f[6]), soa.ttl ?? Infinity);
-    findings.push({ severity: 'info', text: `Negative-cache TTL is ${formatSeconds(neg)} (min of SOA minimum ${f[6]} and SOA TTL${soa.ttl !== undefined ? ` ${soa.ttl}` : ''}). A name created now may stay NXDOMAIN that long at resolvers that already asked.` });
+    const parsed = soaValue(soa.values[0]!);
+    if (parsed && Number.isFinite(parsed.minimum)) {
+      const neg = Math.min(parsed.minimum, soa.ttl ?? Infinity);
+      if (Number.isFinite(neg))
+        findings.push({ severity: 'info', text: `Negative-cache TTL is ${formatSeconds(neg)} (min of SOA minimum ${parsed.minimum} and SOA TTL${soa.ttl !== undefined ? ` ${soa.ttl}` : ''}). A name created now may stay NXDOMAIN that long at resolvers that already asked.` });
+    }
   }
   const sev = worstOf(findings);
   const summary =
@@ -146,12 +161,20 @@ export function spfTerms(spf: string): string[] {
   return spf.trim().split(/\s+/).slice(1);
 }
 
-function cidrMatch(ip: string, net: string): boolean {
-  const [base, lenS] = net.split('/');
-  const a = parseIPv4(ip) ?? parseIPv6(ip);
-  const b = parseIPv4(base ?? '') ?? parseIPv6(base ?? '');
-  if (!a || !b || a.length !== b.length) return false;
-  const len = lenS === undefined ? a.length * 8 : Number(lenS);
+function cidrMatch(ip: string, net: string, family: 4 | 6): boolean {
+  const parts = net.split('/');
+  if (parts.length > 2) return false;
+  const [base, lenS] = parts;
+  const a = family === 4 ? parseIPv4(ip) : parseIPv6(ip);
+  const b = family === 4 ? parseIPv4(base ?? '') : parseIPv6(base ?? '');
+  if (!a || !b) return false;
+  const maxBits = family === 4 ? 32 : 128;
+  let len = maxBits;
+  if (lenS !== undefined) {
+    if (!/^(0|[1-9]\d*)$/.test(lenS)) return false;
+    len = Number(lenS);
+    if (len > maxBits) return false;
+  }
   for (let bit = 0; bit < len; bit++) {
     const byte = bit >> 3;
     const mask = 0x80 >> (bit & 7);
@@ -170,7 +193,7 @@ export function spfCovers(spf: string, ip: string, apexAddrs: string[]): { resul
     const m = t.replace(/^[+~?-]/, '');
     const lower = m.toLowerCase();
     let hit: boolean | undefined;
-    if (lower.startsWith('ip4:') || lower.startsWith('ip6:')) hit = cidrMatch(ip, m.slice(4));
+    if (lower.startsWith('ip4:') || lower.startsWith('ip6:')) hit = cidrMatch(ip, m.slice(4), lower.startsWith('ip4:') ? 4 : 6);
     else if (lower === 'a' || lower.startsWith('a/')) hit = apexAddrs.some((x) => x === ip);
     else if (lower === 'all') return { result: unknown ? 'unknown' : q === '+' ? 'pass' : 'fail', via: unknown ?? t };
     else if (/^(include:|mx|a:|exists:|ptr|redirect=)/.test(lower)) unknown ??= m;

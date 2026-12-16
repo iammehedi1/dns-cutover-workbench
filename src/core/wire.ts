@@ -194,7 +194,11 @@ export function nameToLabels(name: string): Uint8Array[] {
   const labels: Uint8Array[] = [];
   let cur: number[] = [];
   const enc = new TextEncoder();
-  for (let i = 0; i < name.length; i++) {
+  const push = (ch: string) => {
+    for (const b of enc.encode(ch)) cur.push(b);
+  };
+  let i = 0;
+  while (i < name.length) {
     const c = name[i]!;
     if (c === '\\') {
       const d = /^\d{3}/.exec(name.slice(i + 1));
@@ -202,15 +206,22 @@ export function nameToLabels(name: string): Uint8Array[] {
         const v = Number(d[0]);
         if (v > 255) throw new WireError(`Bad escape in name "${name}".`);
         cur.push(v);
-        i += 3;
+        i += 4;
       } else if (i + 1 < name.length) {
-        cur.push(...enc.encode(name[++i]!));
+        const ch = String.fromCodePoint(name.codePointAt(i + 1)!);
+        push(ch);
+        i += 1 + ch.length;
       } else throw new WireError(`Dangling escape in name "${name}".`);
     } else if (c === '.') {
       if (!cur.length) throw new WireError(`Empty label in name "${name}".`);
       labels.push(Uint8Array.from(cur));
       cur = [];
-    } else cur.push(...enc.encode(c));
+      i += 1;
+    } else {
+      const ch = String.fromCodePoint(name.codePointAt(i)!);
+      push(ch);
+      i += ch.length;
+    }
   }
   if (cur.length) labels.push(Uint8Array.from(cur));
   let total = 1;

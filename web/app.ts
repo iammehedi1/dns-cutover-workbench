@@ -93,7 +93,9 @@ const sliderToT = (v: number) => {
 const pct = (t: number) => (tToSlider(t) / 1000) * 100;
 
 function utc(iso: string): string {
-  return iso.replace('T', ' ').replace(/:\d\dZ$|\.\d+Z$|Z$/, '') + ' UTC';
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return iso;
+  return new Date(ms).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, '') + ' UTC';
 }
 function timeAtT(t: number): string {
   const s = state.prepared?.scenario;
@@ -105,7 +107,7 @@ function timeAtT(t: number): string {
 function renderSources() {
   const items = SCENARIOS.map((s) => ({ id: s.id, label: SHORT[s.id] ?? s.title }));
   const run = state.source.kind === 'run' ? state.source : undefined;
-  if (run) items.push({ id: 'run', label: run.live ? 'CI live run' : 'Run file' });
+  if (run) items.push({ id: 'run', label: run.live ? 'Live run' : 'Run file' });
   const current = state.source.kind === 'scenario' ? state.source.id : 'run';
   $('sources').innerHTML = items
     .map((i) => `<label><input type="radio" name="source" value="${i.id}"${i.id === current ? ' checked' : ''}>${esc(i.label)}</label>`)
@@ -202,13 +204,13 @@ function renderOverview() {
   $('run-summary').textContent = s
     ? s.summary
     : src.kind === 'run' && src.live
-      ? 'Captured by the CI workflow with real DNS over HTTPS queries to three public resolvers and UDP queries to the zone\'s own nameservers, for example.com (a domain IANA reserves for documentation).'
+      ? 'Captured with real DNS over HTTPS queries to three public resolvers and UDP queries to the zone\'s own nameservers, for example.com (a domain IANA reserves for documentation).'
       : `Loaded from ${src.kind === 'run' ? src.name : 'a file'}. The analysis below re-runs on your machine; the file is not uploaded.`;
   const notice =
     src.kind === 'scenario'
       ? '<strong>Simulated resolver caches.</strong> Names and addresses are reserved examples, and this page sends no DNS queries. Every verdict, check and schedule comes from the CLI\'s own code, bundled into the page.'
       : src.live
-        ? `<strong>Live data from CI.</strong> Captured ${esc(utc(r.generatedAt))} on a GitHub Actions runner.`
+        ? `<strong>Live data.</strong> Captured ${esc(utc(r.generatedAt))}.`
         : `<strong>Your run file.</strong> Captured ${esc(r.generatedAt ? utc(r.generatedAt) : 'at an unknown time')}. It stays in this browser tab.`;
   $('notice').innerHTML = `${icon('info')}<span>${notice}</span>`;
   const sev = SEV_OF[r.readiness]!;
@@ -670,15 +672,15 @@ $('load-live').addEventListener('click', async () => {
   b.textContent = 'Loading live run';
   try {
     const res = await fetch('live/example-com-run.json', { cache: 'no-cache' });
-    if (!res.ok) throw new Error(res.status === 404 ? 'This build has no live run. CI publishes one only when its live DNS over HTTPS job succeeds.' : `HTTP ${res.status}.`);
-    await loadRun(parseRun(await res.text()), 'CI live run', true);
-    announce('Loaded the CI live run for example.com.');
+    if (!res.ok) throw new Error(res.status === 404 ? 'This build has no live run. Run the CLI with --live and open the saved run file instead.' : `HTTP ${res.status}.`);
+    await loadRun(parseRun(await res.text()), 'Live run', true);
+    announce('Loaded the live run for example.com.');
   } catch (err) {
-    showError(`Could not load the CI live run: ${(err as Error).message}`);
+    showError(`Could not load the live run: ${(err as Error).message}`);
   } finally {
     b.removeAttribute('aria-busy');
     b.disabled = false;
-    b.textContent = 'Load CI live run';
+    b.textContent = 'Load live run';
   }
 });
 

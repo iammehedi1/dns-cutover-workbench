@@ -139,8 +139,12 @@ export function matrix(run: CutoverRun): RecordResult[] {
           : 'Authoritative matches the plan.'
         : label + (top?.note ?? 'No resolvers configured.');
     const waits = recursive.filter((c) => c.verdict === 'stale' || c.verdict === 'negative-cached');
+    const settled = recursive.every((c) => c.verdict === 'agree' || c.verdict === 'stale' || c.verdict === 'negative-cached');
     const times = waits.map((c) => (c.verdict === 'stale' ? c.answer?.ttl : c.answer?.negTtl));
-    const clearsIn = times.length && times.every((t) => t !== undefined) && verdict !== 'agree' && VERDICTS[verdict].severity === 'wait' ? Math.max(...(times as number[])) : undefined;
+    const clearsIn =
+      settled && times.length && times.every((t) => t !== undefined && Number.isFinite(t)) && verdict !== 'agree' && VERDICTS[verdict].severity === 'wait'
+        ? Math.max(...(times as number[]))
+        : undefined;
     return {
       name: p.name,
       type: p.type,

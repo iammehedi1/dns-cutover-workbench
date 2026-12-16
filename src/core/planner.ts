@@ -105,7 +105,10 @@ export function planCutover(input: PlannerInput): CutoverPlan {
   if (input.switchAt) {
     switchAt = Date.parse(input.switchAt);
     if (Number.isNaN(switchAt)) throw new Error(`Bad switch time: ${input.switchAt}`);
-    if (switchAt < earliest) warnings.push(`The requested switch is ${formatSeconds(Math.round((earliest - switchAt) / 1000))} before the earliest safe time (${iso(earliest)}, when ${binding.why}). Resolvers can serve the old answer for up to ${formatSeconds(maxOldTtl)} after the switch.`);
+    if (switchAt < earliest) {
+      const oldAnswerTtl = Math.max(maxOldTtl, input.nsChange?.parentTtl ?? 0);
+      warnings.push(`The requested switch is ${formatSeconds(Math.round((earliest - switchAt) / 1000))} before the earliest safe time (${iso(earliest)}, when ${binding.why}). Resolvers can serve the old answer for up to ${formatSeconds(oldAnswerTtl)} after the switch.`);
+    }
   }
   // Cache entries made before the TTL was lowered keep the old TTL; after that, entries live at most effLow.
   const ttlAtSwitch = !needsLower ? Math.max(maxOldTtl, floor) : lowerAt! <= switchAt - maxOldTtl * 1000 ? effLow : maxOldTtl;

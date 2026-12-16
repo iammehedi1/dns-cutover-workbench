@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { canonicalValue } from '../src/core/records.js';
 import { dsDigest, keyTag, matchDs, parseDnskey } from '../src/core/dnssec.js';
 import { answerFromMessage } from '../src/core/records.js';
-import { decodeMessage, encodeMessage, encodeQuery, formatIPv6, fromHex, parseIPv6, TYPE, WireError, type Message, type RR } from '../src/core/wire.js';
+import { decodeMessage, encodeMessage, encodeQuery, formatIPv6, fromHex, nameToLabels, parseIPv6, TYPE, WireError, type Message, type RR } from '../src/core/wire.js';
 
 // mulberry32: small seeded PRNG so property and fuzz tests are reproducible. Override the seed with SEED=<n>.
 function rng(seed: number) {
@@ -94,6 +94,21 @@ test('IPv6 text is canonical per RFC 5952, and invalid forms are rejected', () =
   assert.equal(c('::ffff:192.0.2.1'), '::ffff:c000:201');
   for (const bad of ['1::2::3', '12345::', ':::', '1:2:3:4:5:6:7', '1:2:3:4:5:6:7:8:9', 'g::1', '1:2:3:4:5:6:7::8']) assert.equal(parseIPv6(bad), null, bad);
   assert.equal(canonicalValue('AAAA', '2001:0db8::0001'), canonicalValue('AAAA', '2001:db8::1'));
+});
+
+test('names encode astral-plane characters as UTF-8, not replacement characters', () => {
+  const labels = nameToLabels('a😀.example');
+  assert.deepEqual(Array.from(labels[0]!), [0x61, 0xf0, 0x9f, 0x98, 0x80]);
+  const msg: Message = {
+    id: 1,
+    flags: { qr: true, opcode: 0, aa: false, tc: false, rd: false, ra: false, ad: false, cd: false },
+    rcode: 0,
+    question: [{ name: 'a😀.example', type: TYPE.A, class: 1 }],
+    answer: [],
+    authority: [],
+    additional: [],
+  };
+  assert.equal(decodeMessage(encodeMessage(msg)).question[0]!.name, 'a\\240\\159\\152\\128.example');
 });
 
 test('RFC 4034 5.4 and RFC 4509 2.3 DS test vectors: key tag and SHA-1 / SHA-256 digests', async () => {

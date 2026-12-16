@@ -100,17 +100,24 @@ export const DOH_PROVIDERS: Record<string, string> = {
   quad9: 'https://dns.quad9.net/dns-query',
 };
 
-const LOOPBACK = /^http:\/\/(127\.0\.0\.1|\[::1\]|localhost)(:\d+)?\//;
-
 export function checkDohUrl(url: string): string {
-  if (!url.startsWith('https://') && !LOOPBACK.test(url)) throw new Error(`DoH endpoint must be https:// (got "${url}").`);
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`DoH endpoint must be a valid https:// URL (got "${url}").`);
+  }
+  const loopback = parsed.protocol === 'http:' && ['127.0.0.1', '[::1]', 'localhost'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !loopback) throw new Error(`DoH endpoint must be https:// (got "${url}").`);
   return url;
 }
 
 /** RFC 8484 GET with ID 0 (cache friendly). The resolver validates DNSSEC; the CD bit stays clear so a broken chain shows as SERVFAIL. */
 export async function queryDoh(url: string, name: string, type: number, o: { timeoutMs: number; fetch?: typeof fetch }): Promise<Message> {
   const q = encodeQuery(name, type, { id: 0, rd: true });
-  const res = await (o.fetch ?? fetch)(`${checkDohUrl(url)}?dns=${toBase64Url(q)}`, {
+  const endpoint = new URL(checkDohUrl(url));
+  endpoint.searchParams.set('dns', toBase64Url(q));
+  const res = await (o.fetch ?? fetch)(endpoint.toString(), {
     headers: { accept: 'application/dns-message' },
     signal: AbortSignal.timeout(o.timeoutMs),
   }).catch((e: Error) => {
@@ -120,7 +127,8 @@ export async function queryDoh(url: string, name: string, type: number, o: { tim
   const ct = res.headers.get('content-type') ?? '';
   if (!ct.startsWith('application/dns-message')) throw new WireError(`DoH endpoint returned ${ct || 'no content type'}, not application/dns-message.`);
   const msg = decodeMessage(new Uint8Array(await res.arrayBuffer()));
-  if (!msg.flags.qr || canonicalName(msg.question[0]?.name ?? '') !== canonicalName(name)) throw new WireError('DoH answer does not match the question.');
+  const question = msg.question[0];
+  if (!msg.flags.qr || !question || canonicalName(question.name) !== canonicalName(name) || question.type !== type) throw new WireError('DoH answer does not match the question.');
   return msg;
 }
 

@@ -1,5 +1,31 @@
 # Release notes
 
+## Unreleased
+
+Audit and hardening fixes. No new features or dependencies.
+
+- Fix CLI stdout truncation: large reports were cut off at the pipe buffer because the process exited explicitly instead of setting the exit code.
+- Fix SPF coverage: malformed CIDR prefixes, out-of-range prefix lengths and mismatched IPv4/IPv6 families no longer authorize a sending IP.
+- Fix DoH response validation: reject answers whose question type does not match the query; keep query strings in custom DoH URLs; reject malformed `--doh` URLs and prototype-property names as usage errors.
+- Fix CLI input handling: reject empty `--auth`/`--doh` lists, validate snapshot files before `plan`/`compare`, wrap `plan --run` read errors as usage errors, and reject spaces/control characters in `--path` and control characters in plan/run names.
+- Fix run-file validation: reject non-string `zone`/`capturedAt`, invalid status/answer fields, malformed observation and snapshot entries, and non-parseable `capturedAt` values with actionable errors.
+- Fix analysis output: malformed SOA values report a failure instead of `NaN`, and `clearsIn` is omitted when another recursive resolver timed out instead of claiming all caches clear.
+- Fix planner warning: the early-switch warning for a nameserver move now uses the parent NS TTL instead of reporting `0s`. The `ns-move-dnssec` golden reflects this corrected warning.
+- Fix DNS name encoding for astral-plane Unicode characters in `nameToLabels` (UTF-8 instead of replacement characters).
+- Fix the local dev server: malformed percent-encoding returns HTTP 400 instead of crashing the process.
+- Fix workbench time display: UTC timestamps keep seconds and convert timezone offsets; removed the claim that CI publishes a live run, and renamed the button to "Load live run".
+
+### Checks run locally (macOS, Node 24)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Typecheck | `npm run typecheck` | pass |
+| Typecheck + unit tests | `npm test` | 63 pass, 0 fail |
+| Site build | `npm run build` | Built site/ |
+| Browser flow, 1440x900 and 390x844, keyboard on desktop | `npm run test:e2e` | 17 pass, 1 skipped |
+
+No live DNS or HTTPS queries were run locally for this pass; transports are tested against loopback servers. The GitHub Actions workflows were not run from this working tree.
+
 ## 0.2.0 (2026-12-16)
 
 Rebuilt core and a new workbench.

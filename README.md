@@ -95,7 +95,7 @@ flowchart LR
 
 | Check | Where | Command |
 | --- | --- | --- |
-| Typecheck + 54 unit tests (codec vectors, 20k-case fuzz, loopback UDP/TCP/DoH/HTTPS servers) | local, CI | `npm test` |
+| Typecheck + 63 unit tests (codec vectors, 20k-case fuzz, loopback UDP/TCP/DoH/HTTPS servers) | local, CI | `npm test` |
 | CLI goldens and exit codes | local, CI | see `.github/workflows/ci.yml` |
 | Browser flow, 1440x900 and 390x844, keyboard | local, CI | `npm run test:e2e` |
 

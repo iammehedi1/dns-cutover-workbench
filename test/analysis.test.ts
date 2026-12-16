@@ -7,6 +7,7 @@ import {
   matrix,
   parsePlan,
   parseRun,
+  parseSnapshot,
   planCutover,
   prepare,
   propagationCurve,
@@ -122,6 +123,15 @@ test('NXDOMAIN cached at a resolver reports the negative TTL it carries', () => 
   assert.equal(r.clearsIn, 840);
 });
 
+test('a timed-out resolver prevents claiming that all caches clear', () => {
+  const run = run1('A', ['203.0.113.20'], ok(['203.0.113.20'], 300), ok(['192.0.2.10'], 120), ok(['192.0.2.10'], 3600));
+  run.resolvers.push({ id: 'r2', label: 'R2', address: '192.0.2.3', role: 'recursive' });
+  run.observations.push({ name: 'x.example', type: 'A', resolver: 'r2', answer: { status: 'TIMEOUT', values: [] } });
+  const r = matrix(run)[0]!;
+  assert.equal(r.verdict, 'stale');
+  assert.equal(r.clearsIn, undefined);
+});
+
 // ---------- zone checks ----------
 
 function zoneRun(auth: [string, RecordType, Answer][], snap: [string, RecordType, Answer][] = [], rec: [string, RecordType, Answer][] = [], options = {}): CutoverRun {
@@ -167,6 +177,14 @@ test('SOA check: a lagging secondary is a wait, a non-authoritative answer is a 
   assert.equal((await analyze(run)).readiness, 'blocked');
 });
 
+test('SOA check: a malformed SOA value is a fail, not NaN output', async () => {
+  const run = zoneRun([['example.com', 'SOA', ok(['not a soa'], 3600, { aa: true })]]);
+  const c = await check(run, 'soa');
+  assert.equal(c.severity, 'fail');
+  assert.match(c.findings[0]!.text, /SOA answer is malformed/);
+  assert.doesNotMatch(c.findings.map((f) => f.text).join(' '), /NaN/);
+});
+
 const KSK = '257 3 13 6KMxXgj/KgLqOyfbTU5yXlOluZNxL+US3awDeZ2CA0z1g7CfjBgYkX+Z2gGlz6i76bQlezfufT67R6VH2NIDWA==';
 const DS = '64591 13 2 0055892EF417FFBD0A9D2228DF10FA817B278162313EA189156A0F4CED2AFB0F';
 const OTHER_KSK = '257 3 13 7qY24Fsjtu0YBIWM9E40MaI9VS+Mf533X2O0plcOYpEz4lQl/40KLhVc8hp04IDOAz/A1/rlO1zL8VUt3xoRng==';
@@ -193,6 +211,13 @@ test('SPF coverage: ip4/ip6 CIDR, a, include and the all qualifier', () => {
   assert.equal(spfCovers(spf, '198.51.100.7', ['198.51.100.7']).via, 'a');
   assert.deepEqual(spfCovers('v=spf1 include:_spf.mail.example ~all', '192.0.2.1', []), { result: 'unknown', via: 'include:_spf.mail.example' });
   assert.equal(spfCovers('v=spf1 -ip4:192.0.2.1 +all', '192.0.2.1', []).result, 'fail');
+});
+
+test('SPF coverage: malformed CIDRs and wrong address families never authorize an IP', () => {
+  assert.equal(spfCovers('v=spf1 ip4:203.0.113.9/33 -all', '203.0.113.9', []).result, 'fail');
+  assert.equal(spfCovers('v=spf1 ip4:203.0.113.0/abc -all', '203.0.113.9', []).result, 'fail');
+  assert.equal(spfCovers('v=spf1 ip4:2001:db8::/32 -all', '2001:db8::5', []).result, 'fail');
+  assert.equal(spfCovers('v=spf1 ip6:203.0.113.0/24 -all', '203.0.113.9', []).result, 'fail');
 });
 
 test('mail check: lost MX, duplicate SPF, lookup limit, missing DMARC and DKIM', async () => {
@@ -278,6 +303,14 @@ test('planner: NS move with a breaking DS waits for the DS to expire and keeps t
   assert.equal(p.convergedBy, '2026-03-03T02:00:00Z');
   assert.equal(p.decommissionAfter, '2026-03-03T02:05:00Z');
   assert.ok(p.steps.some((s) => /Remove the DS/.test(s.title)) && p.steps.some((s) => /publish its DS/.test(s.title)));
+  const early = planCutover({
+    changes: [{ name: 'example.org', type: 'NS', oldTtl: 86400, isNew: false, changed: true }],
+    now: '2026-03-01T00:00:00Z',
+    switchAt: '2026-03-01T00:00:00Z',
+    nsChange: { parentTtl: 172800 },
+    dsBreaks: { dsTtl: 3600 },
+  });
+  assert.match(early.warnings[0]!, /old answer for up to 2d after the switch/);
 });
 
 test('planner: keeping TTLs is allowed but costs the full old TTL, and says so', () => {
@@ -291,8 +324,21 @@ test('plan files are validated with actionable errors', () => {
   assert.throws(() => parsePlan('{"records":[]}'), /non-empty array/);
   assert.throws(() => parsePlan('{"records":[{"name":"a.example","type":"PTR","expected":[]}]}'), /unsupported type "PTR"/);
   assert.throws(() => parsePlan(`{"records":[{"name":"${'a'.repeat(64)}.example","type":"A","expected":[]}]}`), /longer than 63/);
+  assert.throws(() => parsePlan('{"records":[{"name":"a\\nb.example","type":"A","expected":[]}]}'), /control characters/);
   assert.throws(() => parsePlan('{"records":[{"name":"a.example","type":"A","expected":"203.0.113.1"}]}'), /array of strings/);
   assert.equal(parsePlan(readFileSync(join(root, 'examples/plan.example.json'), 'utf8')).zone, 'example.com');
+});
+
+test('run and snapshot files reject malformed fields instead of crashing later', () => {
+  const base = { title: 't', records: [{ name: 'a.example', type: 'A', expected: [] }], snapshot: [], resolvers: [], observations: [] };
+  assert.throws(() => parseRun(JSON.stringify({ ...base, zone: 123 })), /zone: "name" must be a non-empty string/);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, capturedAt: 123 })), /"capturedAt" must be a string/);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, capturedAt: 'not a time' })), /"capturedAt" must be a parseable time/);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, sample: 'yes' })), /"sample" must be a boolean/);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, observations: [{ name: 'a.example', type: 'A', resolver: 'r', answer: { status: 'WHAT', values: [] } }] })), /status must be one of/);
+  assert.throws(() => parseRun(JSON.stringify({ ...base, snapshot: [{ name: 'a.example', type: 'A', answer: { status: 'NOERROR', values: [], ttl: '300' } }] })), /ttl must be a non-negative number/);
+  assert.throws(() => parseSnapshot('[1]'), /snapshot\[0\] needs a non-empty "name" string/);
+  assert.throws(() => parseSnapshot('{"a":1}'), /snapshot must be a JSON array/);
 });
 
 // ---------- simulator ----------

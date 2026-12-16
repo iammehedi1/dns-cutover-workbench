@@ -63,7 +63,7 @@ CAA checked at the zone apex.
 - Caches converged by: 2026-03-12T14:00:00Z
 - Old provider can stop serving after: 2026-03-12T14:10:00Z
 - Longest old TTL of a changed record: 0s; low TTL: 5m
-- Warning: The requested switch is 24h before the earliest safe time (2026-03-11T14:00:00Z, when the removed DS has expired from resolver caches). Resolvers can serve the old answer for up to 0s after the switch.
+- Warning: The requested switch is 24h before the earliest safe time (2026-03-11T14:00:00Z, when the removed DS has expired from resolver caches). Resolvers can serve the old answer for up to 2d after the switch.
 
 | When | UTC | Step | Detail |
 | --- | --- | --- | --- |
