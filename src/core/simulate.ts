@@ -9,7 +9,7 @@ import { planCutover, plannerInputFromRun, type CutoverPlan } from './planner.js
 import { analyze } from './report.js';
 import { answerFromMessage, sameSet } from './records.js';
 import type { Answer, CutoverOptions, CutoverRun, Observation, PlannedRecord, RecordType, Resolver, SnapshotEntry } from './types.js';
-import { canonicalName, decodeMessage, encodeMessage, typeCode, TYPE, type RR } from './wire.js';
+import { canonicalName, decodeMessage, encodeMessage, typeCode, TYPE, type Message, type RR } from './wire.js';
 
 export interface ZoneRR {
   name: string;
@@ -102,17 +102,21 @@ function lookupZone(zone: ZoneRR[], apex: string, name: string, type: RecordType
   return { rcode: exists ? 0 : 3, answer: [], authority: [neg] };
 }
 
-function toAnswer(l: Lookup, name: string, type: RecordType, flags: { aa: boolean }): Answer {
-  const wire = encodeMessage({
+function responseMessage(l: Lookup, name: string, type: RecordType, aa: boolean): Message {
+  return {
     id: 0,
-    flags: { qr: true, opcode: 0, aa: flags.aa, tc: false, rd: !flags.aa, ra: !flags.aa, ad: false, cd: false },
+    flags: { qr: true, opcode: 0, aa, tc: false, rd: !aa, ra: !aa, ad: false, cd: false },
     rcode: l.rcode,
     question: [{ name, type: typeCode(type), class: 1 }],
     answer: l.answer,
     authority: l.authority,
     additional: [],
-  });
-  return answerFromMessage(decodeMessage(wire), name, type);
+  };
+}
+
+/** The simulated answer goes through the same wire encoder and decoder the live transports use. */
+function toAnswer(l: Lookup, name: string, type: RecordType, flags: { aa: boolean }): Answer {
+  return answerFromMessage(decodeMessage(encodeMessage(responseMessage(l, name, type, flags.aa))), name, type);
 }
 
 interface Segment {
@@ -191,8 +195,7 @@ function segments(p: Prepared, r: SimResolver, name: string, type: RecordType): 
   return segs;
 }
 
-/** The answer a simulated recursive resolver gives at offset t, with the TTL left in its cache. */
-export function recursiveAnswer(p: Prepared, r: SimResolver, name: string, type: RecordType, t: number): Answer {
+function recursiveLookup(p: Prepared, r: SimResolver, name: string, type: RecordType, t: number): Lookup {
   const segs = segments(p, r, name, type);
   let lo = 0;
   let hi = segs.length - 1;
@@ -209,11 +212,15 @@ export function recursiveAnswer(p: Prepared, r: SimResolver, name: string, type:
     look = fetchAt(p, r, name, type, t); // cache empty: a fresh fetch
     left = clampTtl(r, look);
   }
-  const aged: Lookup = { rcode: look.rcode, answer: look.answer.map((x) => ({ ...x, ttl: left })), authority: look.authority.map((x) => ({ ...x, ttl: Math.min(x.ttl, left) })) };
-  return toAnswer(aged, name, type, { aa: false });
+  return { rcode: look.rcode, answer: look.answer.map((x) => ({ ...x, ttl: left })), authority: look.authority.map((x) => ({ ...x, ttl: Math.min(x.ttl, left) })) };
 }
 
-export function authoritativeAnswer(p: Prepared, serverId: string, name: string, type: RecordType, t: number): Answer {
+/** The answer a simulated recursive resolver gives at offset t, with the TTL left in its cache. */
+export function recursiveAnswer(p: Prepared, r: SimResolver, name: string, type: RecordType, t: number): Answer {
+  return toAnswer(recursiveLookup(p, r, name, type, t), name, type, { aa: false });
+}
+
+function authoritativeLookup(p: Prepared, serverId: string, name: string, type: RecordType, t: number): Lookup {
   const s = p.scenario;
   // Without a provider change, the same servers serve the old data until T.
   let zone = !s.nsChange && t < 0 ? oldZoneAt(p, t) : s.newZone;
@@ -223,7 +230,19 @@ export function authoritativeAnswer(p: Prepared, serverId: string, name: string,
       .filter((r) => !missing.has(key(r.name, r.type).toLowerCase()))
       .map((r) => (r.type === 'SOA' ? { ...r, values: r.values.map((v) => v.replace(/^(\S+ \S+ )\d+/, `$1${s.lag!.serial}`)) } : r));
   }
-  return toAnswer(lookupZone(zone, p.apex, name, type), name, type, { aa: true });
+  return lookupZone(zone, p.apex, name, type);
+}
+
+export function authoritativeAnswer(p: Prepared, serverId: string, name: string, type: RecordType, t: number): Answer {
+  return toAnswer(authoritativeLookup(p, serverId, name, type, t), name, type, { aa: true });
+}
+
+/** The exact response bytes behind one matrix cell at offset t, for the workbench's wire view. */
+export function wireAt(p: Prepared, resolverId: string, name: string, type: RecordType, t: number): Uint8Array | undefined {
+  const s = p.scenario;
+  if (s.auth.some((a) => a.id === resolverId)) return encodeMessage(responseMessage(authoritativeLookup(p, resolverId, name, type, t), name, type, true));
+  const r = s.resolvers.find((x) => x.id === resolverId);
+  return r ? encodeMessage(responseMessage(recursiveLookup(p, r, name, type, t), name, type, false)) : undefined;
 }
 
 export function resolversOf(s: Scenario): Resolver[] {
@@ -272,12 +291,12 @@ export interface CurvePoint {
   fail: number;
 }
 
-/** Share of (record, recursive resolver) cells per severity over time. */
-export function propagationCurve(p: Prepared, samples = 160): CurvePoint[] {
+/** Count of (record, recursive resolver) cells per severity at each time: evenly spaced samples, or the given offsets. */
+export function propagationCurve(p: Prepared, samples: number | number[] = 160): CurvePoint[] {
   const s = p.scenario;
+  const times = Array.isArray(samples) ? samples : Array.from({ length: samples + 1 }, (_, i) => Math.round(s.from + ((s.to - s.from) * i) / samples));
   const out: CurvePoint[] = [];
-  for (let i = 0; i <= samples; i++) {
-    const t = Math.round(s.from + ((s.to - s.from) * i) / samples);
+  for (const t of times) {
     const res: RecordResult[] = matrix(runAt(p, t, true));
     const pt = { t, ok: 0, wait: 0, fail: 0 };
     for (const r of res) for (const c of r.recursive) pt[c.verdict === 'agree' ? 'ok' : ['stale', 'negative-cached', 'timeout'].includes(c.verdict) ? 'wait' : 'fail']++;

@@ -1,75 +1,116 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-test('sample cutover to downloaded report, under the Pages base path', async ({ page }, info) => {
+const readiness = (page: Page) => page.locator('#readiness strong');
+
+async function open(page: Page, hash = '') {
   const failed: string[] = [];
-  page.on('response', (r) => r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`));
-  await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Is the DNS cutover done?');
-  await expect(page.locator('#sample-notice')).toContainText('synthetic data');
-  await expect(page.getByRole('heading', { name: 'No run loaded' })).toBeVisible();
+  const errors: string[] = [];
+  page.on('response', (r) => r.status() >= 400 && !r.url().endsWith('/live/example-com-run.json') && failed.push(`${r.status()} ${r.url()}`));
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && !m.text().includes('404') && errors.push(m.text()));
+  await page.goto(`./${hash}`);
+  await expect(page.locator('#tbody tr').first()).toBeVisible();
+  return { failed, errors };
+}
 
-  await page.getByRole('button', { name: 'Load sample cutover' }).click();
-  await expect(page.locator('#readiness')).toContainText('BLOCKED');
-  await expect(page.locator('#sample-tag')).toBeVisible();
-  const rows = page.locator('#tbody tr');
-  await expect(rows).toHaveCount(9);
-  await expect(page.locator('#thead th')).toHaveText(['Record', 'Snapshot (before)', 'New authoritative', 'Recursive A', 'Recursive B', 'Verdict']);
-  await expect(rows.filter({ hasText: 'shop.example.com' })).toContainText('Stale cache');
-  await expect(rows.filter({ hasText: 'api.example.com' })).toContainText('Timed out');
-  await expect(rows.filter({ hasText: 'cdn.example.com' })).toContainText('Missing at source');
-
-  await page.getByLabel('Needs attention').check();
-  await expect(rows).toHaveCount(6);
-  await page.getByLabel('All records').check();
-  await expect(rows).toHaveCount(9);
-
-  const [md] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Markdown' }).click()]);
-  expect(md.suggestedFilename()).toBe('cutover-report-example-com-move-to-new-dns-host-sample.md');
-  const mdText = await readFile((await md.path())!, 'utf8');
-  expect(mdText).toContain('# DNS cutover report: example.com move to new DNS host (sample)');
-  expect(mdText).toContain('Readiness: **BLOCKED**');
-  expect(mdText).toContain('| shop.example.com A | 192.0.2.11 (TTL 1800) |');
-
-  const [json] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download JSON' }).click()]);
-  const report = JSON.parse(await readFile((await json.path())!, 'utf8'));
-  expect(report.readiness).toBe('blocked');
-  expect(report.results).toHaveLength(9);
-
-  // The published static copy of the sample report matches what the page exports.
-  const published = await page.request.get('sample-report.md');
-  expect(published.ok()).toBe(true);
-  expect(await published.text()).toBe(mdText);
-
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+test('default scenario renders every section from the bundled CLI code', async ({ page }) => {
+  const { failed, errors } = await open(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('WordPress store moves servers, TTLs lowered 24 h ahead');
+  await expect(page.locator('#notice')).toContainText('Simulated resolver caches');
+  await expect(readiness(page)).toHaveText('WAITING');
+  await expect(page.getByRole('radio', { name: 'Planned move' })).toBeChecked();
+  await expect(page.locator('#tbody tr')).toHaveCount(5);
+  await expect(page.locator('#checks .check')).toHaveCount(4);
+  await expect(page.locator('#plan-body tr').first()).toContainText('Snapshot the current provider');
+  await expect(page.locator('#chart path.area-ok')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
   expect(failed).toEqual([]);
-  await page.screenshot({ path: `.tmp/shots/${info.project.name}-loaded.png`, fullPage: true });
+  expect(errors).toEqual([]);
 });
 
-test('a bad run file shows an error that names the fix', async ({ page }) => {
-  await page.goto('./');
-  await page.locator('#run-file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{not json') });
-  await expect(page.getByRole('alert')).toContainText('Could not load broken.json: The file is not valid JSON.');
-  await expect(page.getByRole('heading', { name: 'No run loaded' })).toBeVisible();
+test('switching scenario changes the verdict and the URL', async ({ page }) => {
+  await open(page);
+  await page.getByText('NS move, stale DS').click();
+  await expect(readiness(page)).toHaveText('BLOCKED');
+  await expect(page).toHaveURL(/#scenario=ns-move-dnssec&t=86400$/);
+  const dnssec = page.locator('#checks .check', { hasText: 'DNSSEC chain' });
+  await expect(dnssec.locator('summary .badge')).toHaveText('failing');
+  await expect(page.locator('#facts')).toContainText('3 (blocked)');
 });
 
-test('keyboard only: skip link, load sample, export', async ({ page }, info) => {
-  test.skip(info.project.name === 'mobile', 'keyboard flow runs on desktop');
-  await page.goto('./');
+test('deep link restores scenario and time', async ({ page }) => {
+  await open(page, '#scenario=zone-import-mail&t=3600');
+  await expect(page.getByRole('radio', { name: 'Zone import gaps' })).toBeChecked();
+  await expect(page.locator('#scrub-out')).toContainText('T+1h');
+  await expect(readiness(page)).toHaveText('BLOCKED');
+});
+
+test('the clock moves by keyboard and by plan step', async ({ page }) => {
+  await open(page);
+  const slider = page.getByRole('slider', { name: 'Time' });
+  await slider.focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('#scrub-out')).toContainText('T+3h');
+  await expect(readiness(page)).toHaveText('READY');
+  await page.getByRole('button', { name: 'Go to T', exact: true }).click();
+  await expect(page.locator('#scrub-out')).toHaveText(/^T · 2026-03-10 14:00:00 UTC$/);
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.locator('#scrub-out')).toContainText('T+1m');
+  await page.getByRole('button', { name: 'Previous step' }).click();
+  await expect(page.locator('#scrub-out')).toHaveText(/^T · /);
+});
+
+test('matrix cells move with arrow keys and open the wire view', async ({ page }) => {
+  await open(page);
+  const first = page.locator('#tbody .cell-btn').first();
+  await first.click();
+  await expect(page.locator('#inspector-body h3').first()).toHaveText('Snapshot (before)');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#inspector-body h3').first()).toHaveText('ns2 (authoritative)');
+  await expect(page.locator('#inspector-body')).toContainText('AA flag');
+  await expect(page.locator('.hdr .set', { hasText: 'AA' })).toHaveCount(1);
+  await expect(page.locator('.hex')).toContainText('0000');
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#tbody .cell-btn:focus')).toHaveAttribute('aria-label', /example\.com\|AAAA|AAAA/);
+});
+
+test('downloads match the CLI report formats', async ({ page }) => {
+  await open(page);
+  const [md] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Markdown' }).click()]);
+  expect(md.suggestedFilename()).toBe('cutover-report-planned-move-t+4m.md');
+  const text = await readFile((await md.path())!, 'utf8');
+  expect(text).toMatch(/^# DNS cutover report/);
+  const [js] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download JSON' }).click()]);
+  const report = JSON.parse(await readFile((await js.path())!, 'utf8'));
+  expect(report.readiness).toBe('waiting');
+  expect(report.results).toHaveLength(5);
+});
+
+test('a saved run file opens, and a bad one shows an error', async ({ page }) => {
+  await open(page);
+  await page.locator('#run-file').setInputFiles('fixtures/sample-cutover.json');
+  await expect(readiness(page)).toHaveText('BLOCKED');
+  await expect(page.locator('#clock')).toBeHidden();
+  await page.locator('#run-file').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":') });
+  await expect(page.getByRole('alert')).toContainText('Could not load broken.json');
+});
+
+test('keyboard users reach main content through the skip link', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Tab order is checked on desktop');
+  await open(page);
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeFocused();
+  const skip = page.getByRole('link', { name: 'Skip to the workbench' });
+  await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
-  const focused = (name: string) => page.evaluate((n) => document.activeElement?.textContent?.trim() === n, name);
-  for (let i = 0; i < 10 && !(await focused('Load sample cutover')); i++) await page.keyboard.press('Tab');
-  const load = page.getByRole('button', { name: 'Load sample cutover' });
-  await expect(load).toBeFocused();
-  expect(await load.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#tbody tr')).toHaveCount(9);
-  for (let i = 0; i < 20 && !(await focused('Download Markdown')); i++) await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Download Markdown' })).toBeFocused();
-  const [md] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
-  expect(md.suggestedFilename()).toMatch(/\.md$/);
+  await page.keyboard.press('Tab');
+  const focused = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const s = getComputedStyle(el);
+    return { tag: el.tagName, outline: s.outlineStyle, w: s.outlineWidth };
+  });
+  expect(focused.outline).not.toBe('none');
 });

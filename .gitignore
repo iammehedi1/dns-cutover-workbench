@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 .env
 .DS_Store
+PRODUCT.md
+DESIGN.md
+.impeccable/
