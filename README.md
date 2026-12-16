@@ -117,10 +117,11 @@ Live resolver behaviour is tested against local mock servers. The CI runner does
 
 ## Related tools
 
-- [request-path-inspector](https://github.com/iammehedi1/request-path-inspector): what each hop does to a request after DNS.
-- [edge-log-triage](https://github.com/iammehedi1/edge-log-triage): CDN and edge log analysis.
-- [nginx-wp-lint](https://github.com/iammehedi1/nginx-wp-lint): nginx config checks for WordPress.
-- [incident-timeline](https://github.com/iammehedi1/incident-timeline): incident timelines and customer updates.
+- [wp-migration-verify](https://github.com/iammehedi1/wp-migration-verify): Read-only comparison of WordPress source and target data before and after DNS moves; use it to prove a migrated site lost nothing before running the cutover plan.
+- [request-path-inspector](https://github.com/iammehedi1/request-path-inspector): DevTools panel that names cache layers and redirect chains; use it after the DNS switch to see what each hop does to a request and why a cold load differs from a warm one.
+- [nginx-wp-lint](https://github.com/iammehedi1/nginx-wp-lint): WordPress-aware nginx config linter; use it to validate the new origin's nginx config before pointing DNS at it.
+- [edge-log-triage](https://github.com/iammehedi1/edge-log-triage): Turns edge and access logs into WordPress attack findings and reviewed rules; use it when traffic during or after cutover needs log triage.
+- [incident-timeline](https://github.com/iammehedi1/incident-timeline): Builds a UTC incident timeline and exports status updates and postmortems; use it if a cutover goes wrong and needs a reviewable record.
 
 ## License
 
